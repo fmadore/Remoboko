@@ -80,5 +80,5 @@ Figures are read on phones inside blog posts: legible at 360px wide, keyboard-re
 - Output dates span 2018–2025, beyond the project's operating period. Do not truncate them to the project dates.
 - Word-cloud source coverage is explicit: 74/114 English and 34/65 French records have usable abstracts; 72/181 outputs lack abstracts overall. German is outside the two-language NLP workflow.
 - The abstract field mixes short abstracts and long blog text. Token frequency weights longer records more; optional document frequency gives each included record one vote per term. Both publish inspectable frequency CSVs.
-- Current timeline records do not encode date precision or item-level citations. Preserve recorded dates and disclose those provenance limits; future curation needs evidence.
+- Timeline records encode date precision, set from the book's wording, and dates are displayed only to that precision. They do not carry item-level citations; future curation needs evidence.
 - Browser tests use pinned local libraries and controlled basemap responses. They verify the product's behavior, not the continued availability of external services.

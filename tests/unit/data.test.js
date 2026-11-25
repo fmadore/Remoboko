@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   parseDate, normalizePublications, normalizeCollaborators, normalizeTimeline, outputSeries, aggregatePeriods,
-  readableInk, contrastRatio, genderSeries,
+  readableInk, contrastRatio, genderSeries, formatEventDate,
 } from '../../assets/data.js';
 
 const palette = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7'];
@@ -82,6 +82,26 @@ test('published collaborator and timeline data normalize without losing records'
   assert.equal(events.length, 37);
   assert.equal(events.filter((e) => e.category === 'Religion').length, 14);
   assert.throws(() => normalizeTimeline([{ date: '2024-02-30' }]), /Timeline event/);
+  assert.ok(events.every((e) => ['day', 'month', 'year', 'approximate'].includes(e.precision)));
+});
+
+test('timeline dates show only the precision the source attests', () => {
+  const event = { country: 'Benin', event: 'E', category: 'Religion' };
+  const [day, approx, month, year] = normalizeTimeline([
+    { ...event, date: '1960-08-01', precision: 'day' },
+    { ...event, date: '1977-12-01', precision: 'month' },
+    { ...event, date: '1979-01-01', precision: 'year' },
+    { ...event, date: '1974-09-01', precision: 'approximate', date_label: '1974–75 academic year' },
+  ]);
+  assert.equal(formatEventDate(day), '1 August 1960');
+  assert.equal(formatEventDate(month), 'December 1977');
+  assert.equal(formatEventDate(month, { short: true }), 'Dec 1977');
+  assert.equal(formatEventDate(year), '1979');
+  assert.equal(formatEventDate(approx), '1974–75 academic year');
+  for (const bad of [{ date: '1979-01-01' }, { date: '1979-01-01', precision: 'decade' },
+    { date: '1979-01-01', precision: 'approximate' }, { date: '1979-01-01', precision: 'approximate', date_label: ' ' }]) {
+    assert.throws(() => normalizeTimeline([{ ...event, ...bad }]), /precision/);
+  }
 });
 
 test('treemap label ink passes normal-text contrast on every palette color and tint', () => {

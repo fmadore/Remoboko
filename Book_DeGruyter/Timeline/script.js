@@ -8,7 +8,7 @@ import {
   buildTable, showEmpty, availablePlotHeight, updateQueryState,
 } from '../../assets/remoboko.js';
 import { createChart, bindTooltip } from '../../assets/chart.js';
-import { normalizeTimeline } from '../../assets/data.js';
+import { normalizeTimeline, formatEventDate } from '../../assets/data.js';
 
 const plot = document.getElementById('plot');
 const legendBox = document.getElementById('legend');
@@ -49,8 +49,6 @@ renderSegmented(filterBox, [{ id: 'All', label: 'All themes' }].concat(CATEGORIE
   onChange: (id) => { category = id; updateQueryState({ theme: id === 'All' ? null : id }); chart.render(); },
 });
 
-const formatDate = d3.utcFormat('%-d %B %Y');
-const shortDate = d3.utcFormat('%-d %b %Y');
 
 function visibleEvents() {
   return category === 'All' ? events : events.filter((e) => e.category === category);
@@ -149,7 +147,7 @@ function drawHorizontal(data, width) {
     .attr('class', 'event')
     .attr('transform', (d) => `translate(${x(d.date)},${axisY})`)
     .attr('tabindex', 0).attr('role', 'img').attr('data-key', (d) => d.id)
-    .attr('aria-label', (d) => `${formatDate(d.date)}, ${d.country}, ${d.category}: ${d.event}`);
+    .attr('aria-label', (d) => `${formatEventDate(d)}, ${d.country}, ${d.category}: ${d.event}`);
 
   // Leader lines sit beneath every label, so a crowded decade never strikes through text.
   const leaders = eventsLayer.insert('g', ':first-child');
@@ -205,7 +203,7 @@ function drawVertical(data, width) {
     .attr('x1', lineX).attr('x2', lineX).attr('y1', margin.top);
   const groups = svg.append('g').selectAll('g.event').data(data, (d) => d.id).join('g')
     .attr('class', 'event').attr('tabindex', 0).attr('role', 'img').attr('data-key', (d) => d.id)
-    .attr('aria-label', (d) => `${formatDate(d.date)}, ${d.country}, ${d.category}: ${d.event}`);
+    .attr('aria-label', (d) => `${formatEventDate(d)}, ${d.country}, ${d.category}: ${d.event}`);
   groups.append('rect').attr('class', 'rb-hit').attr('x', 0).attr('y', 0).attr('width', width);
   groups.append('circle').attr('class', 'event-dot').attr('cx', lineX).attr('cy', 13).attr('r', 5)
     .attr('fill', (d) => COUNTRY_COLORS[d.country]);
@@ -220,7 +218,7 @@ function drawVertical(data, width) {
     group.attr('transform', `translate(0,${nextY})`);
     group.select('.rb-hit').attr('height', rowHeight);
     group.append('text').attr('class', 'event-date').attr('x', margin.left).attr('y', metadataY)
-      .text(`${shortDate(d.date)} · ${d.country} · ${d.category}`);
+      .text(`${formatEventDate(d, { short: true })} · ${d.country} · ${d.category}`);
     nextY += rowHeight;
   });
   const height = Math.max(availablePlotHeight(plot), nextY + margin.bottom);
@@ -232,7 +230,7 @@ function drawVertical(data, width) {
 
 function attachHover(groups, leaders = null) {
   bindTooltip(groups, tooltip, {
-    content: (d) => ({ title: d.event, sub: `${formatDate(d.date)} · ${d.country}`, rows: [{ key: 'Theme', value: d.category }] }),
+    content: (d) => ({ title: d.event, sub: `${formatEventDate(d)} · ${d.country}`, rows: [{ key: 'Theme', value: d.category }] }),
     highlight: (d) => {
       groups.classed('is-dim', (o) => d !== null && o !== d);
       leaders?.classed('is-dim', (o) => d !== null && o !== d);
@@ -251,7 +249,7 @@ const actionView = renderActions(actions, {
   plot,
   getSvg: chart.node,
   buildTable: () => buildTable([
-    { key: 'date', label: 'Date', format: formatDate },
+    { key: 'date', label: 'Date', format: (value, row) => formatEventDate(row) },
     { key: 'event', label: 'Event' },
     { key: 'country', label: 'Country' },
     { key: 'category', label: 'Theme' },

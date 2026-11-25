@@ -17,7 +17,23 @@
       },
       "date": {
         "type": "string",
-        "format": "date"
+        "format": "date",
+        "description": "Anchor that places the event on the axis: the first day of the period that precision names."
+      },
+      "precision": {
+        "description": "How much of the date the source attests; figures display only that much. approximate requires date_label.",
+        "enum": [
+          "day",
+          "month",
+          "year",
+          "approximate"
+        ]
+      },
+      "date_label": {
+        "description": "The source's own wording for an approximate date, e.g. '1974–75 academic year'.",
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
       },
       "category": {
         "enum": [
@@ -44,6 +60,7 @@
       "country",
       "event",
       "date",
+      "precision",
       "category"
     ],
     "additionalProperties": false

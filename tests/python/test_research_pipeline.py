@@ -129,6 +129,26 @@ class FigureDataTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             timeline.date_bounds([])
 
+    def test_timeline_anchor_matches_precision(self):
+        row = {'country': 'Benin', 'event': 'E', 'category': 'Religion'}
+        ok = [{**row, 'date': '1979-01-01', 'precision': 'year'},
+              {**row, 'date': '1977-12-01', 'precision': 'month'},
+              {**row, 'date': '1977-12-14', 'precision': 'day'},
+              {**row, 'date': '1974-09-01', 'precision': 'approximate', 'date_label': '1974–75 academic year'}]
+        for item in ok:
+            with self.subTest(item=item):
+                self.assertEqual(list(validator.timeline_precision_problems(item)), [])
+        bad = [{**row, 'date': '1979-03-01', 'precision': 'year'},
+               {**row, 'date': '1977-12-14', 'precision': 'month'},
+               {**row, 'date': '1974-09-01', 'precision': 'approximate'},
+               {**row, 'date': '1979-01-01', 'precision': 'year', 'date_label': '1979'}]
+        for item in bad:
+            with self.subTest(item=item):
+                self.assertTrue(list(validator.timeline_precision_problems(item)))
+        schema = load_json(ROOT / 'schemas/timeline.schema.json')
+        errors = list(validator.validate_schema([{**row, 'date': '1979-01-01'}], schema))
+        self.assertTrue(any('$[0].precision' in error for error in errors))
+
     def test_manual_book_layout_hints_are_preserved(self):
         self.assertEqual(timeline.get_label({'event': 'Long original', 'label': 'Book\nlabel'}), 'Book\nlabel')
         self.assertEqual(timeline.get_label({'event': 'A sufficiently long unbroken display title', 'wrap': False}),

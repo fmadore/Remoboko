@@ -74,7 +74,7 @@ Use the relevant small module rather than adding unrelated code to `remoboko.js`
 
 Data stays alongside its figures. The current files contain 33 locations, four universities, 37 events, 93 collaborators and 181 outputs. Counts are descriptive snapshots, not validation constants. Change research facts only with supporting evidence. Schema changes must accompany intentional new fields/categories.
 
-Timeline `label`, `wrap` and `x` are print layout hints, not historical facts. Current dates have no explicit precision field or item-level citations: never infer uncertain precision from a January date or invent a source. Collaborator country refers to recorded affiliation location. The data schemas validate structure, calendar dates, coordinate ranges and asset existence; they do not establish scholarly accuracy.
+Timeline `label`, `wrap` and `x` are print layout hints, not historical facts. Each event's `precision` (`day`/`month`/`year`/`approximate`) records how much of the date the book attests; `date` is the axis anchor, the first day of that period, and `approximate` keeps the book's wording in `date_label`. Figures show dates only to that precision. Set precision from the book's text, never from a January date; there are still no item-level citations, so do not invent a source. Collaborator country refers to recorded affiliation location. The data schemas validate structure, calendar dates, coordinate ranges and asset existence; they do not establish scholarly accuracy.
 
 ## Optional NLP and reproducibility
 

@@ -37,15 +37,35 @@ export function normalizeCollaborators(data) {
   });
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const DATE_PRECISIONS = ['day', 'month', 'year', 'approximate'];
+
+/**
+ * A timeline date shown only as precisely as the source attests it:
+ * "27 April 1960", "December 1977", "1979", or the source's own wording.
+ */
+export function formatEventDate({ date, precision, dateLabel }, { short = false } = {}) {
+  const year = date.getUTCFullYear();
+  const month = MONTHS[date.getUTCMonth()];
+  const name = short ? month.slice(0, 3) : month;
+  if (precision === 'approximate') return dateLabel;
+  if (precision === 'year') return String(year);
+  if (precision === 'month') return `${name} ${year}`;
+  return `${date.getUTCDate()} ${name} ${year}`;
+}
+
 export function normalizeTimeline(data) {
   if (!Array.isArray(data)) throw new TypeError('Timeline data must be an array.');
   return data.map((row, index) => {
     const date = parseDate(row?.date);
+    const precision = row?.precision;
+    const dateLabel = text(row?.date_label);
     if (!date || !text(row.event) || !['Benin', 'Togo'].includes(row.country)
-      || !['Religion', 'Education', 'Politics'].includes(row.category)) {
-      throw new TypeError(`Timeline event ${index + 1} has an invalid date, country, theme or label.`);
+      || !['Religion', 'Education', 'Politics'].includes(row.category)
+      || !DATE_PRECISIONS.includes(precision) || (precision === 'approximate') !== Boolean(dateLabel)) {
+      throw new TypeError(`Timeline event ${index + 1} has an invalid date, precision, country, theme or label.`);
     }
-    return { ...row, event: text(row.event), id: index, date };
+    return { ...row, event: text(row.event), id: index, date, precision, dateLabel };
   }).sort((a, b) => a.date - b.date);
 }
 

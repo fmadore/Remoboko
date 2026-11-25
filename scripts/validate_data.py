@@ -92,6 +92,17 @@ def valid_coordinates(coords):
             and -180 <= coords[0] <= 180 and -90 <= coords[1] <= 90)
 
 
+def timeline_precision_problems(row):
+    """An anchor must not claim more than its precision: a year starts on 1 January, a month on the 1st."""
+    precision, anchor = row['precision'], row['date']
+    if precision == 'year' and not anchor.endswith('-01-01'):
+        yield f'year precision needs a 1 January anchor, got {anchor}'
+    elif precision == 'month' and not anchor.endswith('-01'):
+        yield f'month precision needs a first-of-month anchor, got {anchor}'
+    if (precision == 'approximate') != ('date_label' in row):
+        yield 'date_label is required for approximate precision and only allowed there'
+
+
 def validate_semantics(relative, data, root):
     if relative.endswith('Collaborators_data.json'):
         seen = set()
@@ -113,6 +124,7 @@ def validate_semantics(relative, data, root):
             if identity in seen:
                 yield f'row {index}: duplicate timeline event'
             seen.add(identity)
+            yield from (f'row {index}: {problem}' for problem in timeline_precision_problems(row))
     elif isinstance(data, dict) and data.get('type') == 'FeatureCollection':
         seen = set()
         for index, feature in enumerate(data['features']):

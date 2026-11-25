@@ -91,11 +91,16 @@ test('an open timeline table and CSV follow the theme filter', async ({ page }) 
   await page.goto(PAGES.timeline);
   await page.getByRole('button', { name: 'Show as table', exact: true }).click();
   await expect(page.locator('.rb-table tbody tr')).toHaveCount(37);
+  // Dates appear only as precisely as the book states them.
+  await expect(page.locator('.rb-table tbody tr', { hasText: 'CIUB officially recognised' }).locator('td').first()).toHaveText('1979');
+  await expect(page.locator('.rb-table tbody tr', { hasText: 'GBEEB founded' }).locator('td').first()).toHaveText('December 1977');
+  await expect(page.locator('.rb-table tbody tr', { hasText: 'UB Bible study group' }).locator('td').first()).toHaveText('1974–75 academic year');
   await page.getByRole('button', { name: 'Religion', exact: true }).click();
   await expect(page.locator('.rb-table tbody tr')).toHaveCount(14);
   const csv = await download(page, 'Download CSV');
   const rows = await page.evaluate(async (text) => (await import('/assets/d3.js')).csvParseRows(text.replace(/^\uFEFF/, '')), csv.bytes.toString('utf8'));
   expect(rows).toHaveLength(15);
+  expect(rows.find((row) => row.includes('CIUB officially recognised'))[0]).toBe('1979');
   await page.getByRole('button', { name: 'Show as chart', exact: true }).click();
   await expect(page.locator('#plot svg g.event')).toHaveCount(14);
   await expect(page.locator('#plot > svg')).toBeVisible();

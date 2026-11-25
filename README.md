@@ -176,7 +176,7 @@ Currently 72 of 181 output records have no abstract. English word-cloud input co
 
 The pipeline lowercases text, applies language-specific stopwords and lemmatization, and publishes exact counts. English retains the existing WordNet noun-lemma method; French uses the pinned spaCy model. WordCloud receives counts directly, without a second tokenizer, plural normalization or stopword pass. The clouds are exploratory illustrations; the CSVs expose the quantities behind them.
 
-Timeline dates are displayed as recorded. Some dates fall on 1 January, but the source data does not distinguish exact dates from year-only estimates. No precision or missing citations have been invented. The book provides the overarching scholarly source; item-level source identifiers, temporal precision and provenance can be added through documented future curation. Technical validation cannot replace that historical review.
+Each timeline event records how precisely the book states its date (`precision`: day, month, year or approximate, the last with the book's own wording in `date_label`), and the figures show dates only to that precision: "1979", not 1 January 1979. The `date` field is the axis anchor, the first day of the stated period. Precision was set from the book's text in November 2026. The book provides the overarching scholarly source; item-level source identifiers and provenance can be added through documented future curation. Technical validation cannot replace that historical review.
 
 ## How to cite
 
