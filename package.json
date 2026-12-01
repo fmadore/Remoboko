@@ -12,11 +12,11 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
-    "d3": "7.9.0",
+    "d3": "7.9.2",
     "eslint": "10.16.0",
     "globals": "17.14.0",
     "jsdom": "31.0.1",
-    "maplibre-gl": "6.16.0"
+    "maplibre-gl": "6.20.0"
   },
   "overrides": {
     "minimatch": "11.0.4"
