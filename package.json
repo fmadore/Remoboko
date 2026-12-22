@@ -19,7 +19,7 @@
     "eslint": "10.17.0",
     "globals": "17.15.0",
     "jsdom": "31.3.0",
-    "maplibre-gl": "6.23.0"
+    "maplibre-gl": "6.23.1"
   },
   "overrides": {
     "minimatch": "11.0.11"
