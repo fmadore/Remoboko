@@ -1,0 +1,80 @@
+{
+  "source_file": "Publications_and_activities_data.json",
+  "source_sha256": "e0a62df2904162c42624817c6da639d3af5a6446d03c966e45ee0ef0897f65f9",
+  "python": "3.13.18",
+  "packages": {
+    "wordcloud": "1.9.6",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.5",
+    "nltk": "3.10.4",
+    "spacy": "3.8.21",
+    "pillow": "13.0.0"
+  },
+  "seed": 42,
+  "weighting": "token",
+  "method": "Lowercase, language-specific stopwords and lemmatization; exact alphanumeric lemma counts; no WordCloud text postprocessing.",
+  "scope": "Recorded nonempty abstracts; records can include full blog text. Token counts weight longer records more heavily.",
+  "unprocessed_languages": {
+    "German": 2
+  },
+  "languages": {
+    "English": {
+      "records": 114,
+      "included_abstracts": 74,
+      "missing_abstracts": 40,
+      "empty_after_processing": 0,
+      "processed_tokens": 18199,
+      "unique_terms": 4489,
+      "weighting": "token",
+      "image_generated": true,
+      "rendering": {
+        "font_file": "DroidSansMono.ttf",
+        "font_sha256": "12b552de765dc1265d64f9f5566649930dde4dba07da0251d9f92801e70a1047"
+      }
+    },
+    "French": {
+      "records": 65,
+      "included_abstracts": 34,
+      "missing_abstracts": 31,
+      "empty_after_processing": 0,
+      "processed_tokens": 12527,
+      "unique_terms": 3499,
+      "weighting": "token",
+      "image_generated": true,
+      "rendering": {
+        "font_file": "DroidSansMono.ttf",
+        "font_sha256": "12b552de765dc1265d64f9f5566649930dde4dba07da0251d9f92801e70a1047"
+      }
+    }
+  },
+  "processing": {
+    "English": {
+      "lemmatization": "NLTK WordNet, noun POS (existing method)",
+      "stopwords_sha256": "0569e4c572b1158ad6152e621d8d6a9e03375a5ab187f918b86b2822afda2b30",
+      "wordnet_version": "3.0",
+      "resource_sha256": {
+        "tokenizers/punkt_tab/english/": "7daa0f102642e5ecc0399dc1651e972dd7a463769bde39d8dea0a8d497c3ce2e",
+        "corpora/stopwords/english": "f6d005956f407dbc6ea32e5ff0c7e8e6f71488d3239b9023efdc7fc139d6375b",
+        "corpora/wordnet": "136bde0464f279a40349c975c47206d85f08a559b73d5b5a301ec8c8b6140799"
+      }
+    },
+    "French": {
+      "model": "fr_core_news_lg",
+      "model_version": "3.8.0",
+      "pipeline": [
+        "tok2vec",
+        "morphologizer",
+        "attribute_ruler",
+        "lemmatizer"
+      ],
+      "excluded_components": [
+        "parser",
+        "ner"
+      ],
+      "resource_sha256": {
+        "corpora/stopwords/french": "58ac7f7c074b70dc0fc86f6fcf40b2c227e9f95627e90e57971d5cce1e30e2e9"
+      },
+      "stopwords_sha256": "fa974c56a7d6b022b808f280091a9da7f6d19835f1df8a7981549eee91b2f29c"
+    }
+  }
+}

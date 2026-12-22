@@ -7,11 +7,14 @@
     "test": "playwright test",
     "test:unit": "node --test tests/unit/*.test.js",
     "lint": "eslint .",
+    "vendor": "node scripts/vendor.mjs",
     "check": "npm run lint && npm run test:unit"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@fontsource-variable/source-sans-3": "5.3.2",
     "@playwright/test": "1.65.1",
+    "axe-core": "4.14.1",
     "d3": "7.9.2",
     "eslint": "10.16.0",
     "globals": "17.14.0",

@@ -1,6 +1,6 @@
 // Four universities, with equivalent map and keyboard-accessible data views.
 import { loadJSON, el, makeCollapsible, buildTable } from '../../assets/remoboko.js';
-import { createMapView, readPointFeatures } from '../../assets/maps.js';
+import { createMapView, readPointFeatures, showDataFailure } from '../../assets/maps.js';
 
 async function main() {
   let universities;
@@ -8,10 +8,7 @@ async function main() {
   try {
     ({ points: universities, skipped } = readPointFeatures(await loadJSON('universities.json'), { universities: true }));
   } catch {
-    const view = createMapView();
-    view.setData(el('p', {}, 'The university records could not be read. Reload the page to try again.'),
-      el('a', { href: 'universities.json' }, 'Read the source data'));
-    view.fail('The university data could not be loaded.');
+    showDataFailure({ records: 'university', href: 'universities.json' });
     return;
   }
   const view = createMapView({ featureCount: universities.length });
@@ -49,7 +46,7 @@ async function main() {
       type: 'button', class: 'rb-logo-marker', title: university.name,
       'aria-label': `${university.name}, ${university.city}, ${university.country}`,
     }, el('span', { class: 'rb-logo-image' }, el('img', { src: university.logo, alt: '', width: 48, height: 48 })));
-    const popup = new view.lib.Popup({ offset: [0, -28], maxWidth: '260px' }).setDOMContent(
+    const popup = new view.lib.Popup({ offset: [0, -28], maxWidth: 'min(260px, 62vw)' }).setDOMContent(
       el('div', { class: 'rb-popup' }, el('img', { src: university.logo, alt: `${university.name} logo` }),
         el('p', { class: 'rb-popup-title' }, university.name),
         el('p', { class: 'rb-popup-sub' }, `${university.city}, ${university.country}`)));

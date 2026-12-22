@@ -16,7 +16,7 @@ Remoboko was a Leibniz Junior Research Group that ran from June 2018 to 2024. It
 
 ## Interactive figures
 
-Every figure is a self-contained HTML page served from GitHub Pages, listed at <https://fmadore.github.io/Remoboko/>. Each page reads its data from the JSON files in this repository at load time, so a data edit is live as soon as it is pushed. The pages are made to be embedded: drop any of the URLs below into an `<iframe>` and the figure fills the frame.
+Every figure is a self-contained HTML page served from GitHub Pages, listed at <https://fmadore.github.io/Remoboko/>. Each page reads its data from the JSON files in this repository at load time, so a data edit is live as soon as it is pushed (after one more command for the [output records](#data)). The pages are made to be [embedded](#embedding).
 
 **Maps and timeline for the book:**
 
@@ -30,6 +30,26 @@ Every figure is a self-contained HTML page served from GitHub Pages, listed at <
 - [Publications and activities by type and language](https://fmadore.github.io/Remoboko/Final%20report/treemap_chart.html) · [over time](https://fmadore.github.io/Remoboko/Final%20report/activities_type_over_time.html)
 
 Every chart offers a table view, CSV download, and PNG/SVG export of the current selection. Timeline themes, activity periods/hidden series, and treemap drilldowns are reflected in the URL for sharing. Maps offer a keyboard-accessible data table, search/selection controls, and a readable fallback when WebGL, the map library or the basemap service is unavailable. Maps use [OpenFreeMap](https://openfreemap.org/) vector tiles rendered with MapLibre GL, which need no API key.
+
+### Embedding
+
+Put any of the URLs above in an `<iframe>`; the figure fills the frame:
+
+```html
+<iframe src="https://fmadore.github.io/Remoboko/Book_DeGruyter/Maps/UAC_UL_locations_map.html"
+  title="Points of interest around Abomey-Calavi and Lomé"
+  width="100%" height="600" style="border:0" loading="lazy" allow="fullscreen"></iframe>
+```
+
+The `title` names the figure for screen-reader users, and `allow="fullscreen"` makes the maps' fullscreen button work. Heights that show each figure without scrolling inside a 700px-wide column:
+
+| Figure | Height |
+| --- | --- |
+| Maps | 450px or more; 600px is comfortable |
+| Collaborators by country | 700px |
+| Collaborators by gender | 300px |
+| Publications by type and language, over time | 600px |
+| Timeline | 730px in a column of about 830px or wider. Narrower columns show a list of all 37 events, about 1,350px high, which scrolls in a shorter frame |
 
 ## Contents
 
@@ -45,10 +65,12 @@ The interactive figures share small ES modules:
 | `remoboko.js` | Data loading, controls, tooltips, tables and responsive figure helpers |
 | `chart.js` | Chart lifecycle: redraws on resize, font load and export, kept keyboard focus, tooltips, bar shapes |
 | `export.js` | Self-contained chart SVG/PNG exports, current-view metadata and CSV |
-| `maps.js` | Map data identities, validation, accessible fallback and shared map lifecycle |
+| `maps.js` | Map data identities, validation, grouping of nearby pins, accessible fallback and shared map lifecycle |
+| `search.js` | Accent-insensitive search box for the points-of-interest map |
 | `d3.js` | One pinned D3 import used by every chart |
+| `vendor/` | Unmodified copies of D3, MapLibre GL and Source Sans 3, with their licences |
 
-Charts use [D3](https://d3js.org/) and maps use [MapLibre GL](https://maplibre.org/), loaded from a CDN as ES modules; there is no application build step. npm dependencies provide the same releases locally for tests, so regression tests do not need live map tiles or CDN responses.
+Charts use [D3](https://d3js.org/) and maps use [MapLibre GL](https://maplibre.org/), served from this repository so that figures keep working without a CDN and readers' browsers contact no third party except the OpenFreeMap basemaps. There is no application build step. After changing a version in `package.json`, run `npm install` and `npm run vendor` to refresh the copies; a unit test fails until they match.
 
 ### `Book_DeGruyter/`
 
@@ -76,7 +98,7 @@ Figures and data for the project's final report:
 | `treemap_chart.html` + `.js` | 181 publications and activities by type, language and year | [Open ↗](https://fmadore.github.io/Remoboko/Final%20report/treemap_chart.html) |
 | `activities_type_over_time.html` + `.js` | The same outputs stacked by type, per quarter or per year | [Open ↗](https://fmadore.github.io/Remoboko/Final%20report/activities_type_over_time.html) |
 | `collaborators_gender.py` | `collaborators_gender.png` (+ `_white` variant), the print proportion bar | — |
-| `word_clouds.py` | `WordClouds/english_wordcloud.png` and `french_wordcloud.png` | — |
+| `word_clouds.py` | `WordClouds/`: English and French clouds, their term counts (CSV) and a methods file (JSON) | — |
 
 ### `viz_common.py`
 
@@ -91,6 +113,13 @@ Dependency-free Python helpers: strict JSON/calendar-date loading, missing-gende
 | `Book_DeGruyter/Timeline/data.json` | 37 events — date, country, category (Religion / Education / Politics), plus optional label-layout hints for the print version |
 | `Final report/Data/Collaborators_data.json` | 93 collaborators — name, gender, affiliation, country, coordinates |
 | `Final report/Data/Publications_and_activities_data.json` | 181 records — title, type, author(s), date, language, abstract |
+| `Final report/Data/Publications_and_activities_summary.json` | Generated: the type, language and date of the same records, which is all the output charts download |
+
+After editing the output records, regenerate the summary; validation and CI fail while it is out of date:
+
+```bash
+python scripts/validate_data.py --write-summary
+```
 
 ## Getting started
 
@@ -104,7 +133,7 @@ Then visit <http://localhost:8765/>. Opening HTML directly from disk does not wo
 
 ### Tests and validation
 
-Use Node.js 22.22.2 or later. The browser suite covers desktop/phone Chromium, plus a focused Firefox/WebKit compatibility suite. It checks interactions, filtered exports, keyboard access, failure fallbacks, and iframe layouts.
+Use Node.js 22.22.2 or later. The browser suite covers desktop/phone Chromium, plus a focused Firefox/WebKit compatibility suite. It checks interactions, filtered exports, keyboard access, failure fallbacks, iframe layouts, and accessibility with [axe](https://github.com/dequelabs/axe-core).
 
 ```bash
 npm ci
@@ -113,7 +142,7 @@ npx playwright install chromium firefox webkit
 npm test
 ```
 
-Browser tests serve the pinned npm releases locally and replace external basemaps with an empty style. This checks our rendering and behavior independently of third-party availability; it does not certify that a remote tile service is online. Playwright starts `scripts/serve.py`, the standard-library server with fixed JavaScript module MIME types (Windows otherwise serves `.mjs` as text). Reports and failure traces are retained in CI.
+Browser tests replace external basemaps with an empty style. This checks our rendering and behavior independently of third-party availability. A separate weekly workflow runs `python scripts/check_services.py --site` to confirm that the basemaps and published pages respond. Playwright starts `scripts/serve.py`, the standard-library server with fixed JavaScript module MIME types (Windows otherwise serves `.mjs` as text). Reports and failure traces are retained in CI.
 
 Research-data validation uses only Python's standard library:
 
@@ -122,7 +151,7 @@ python scripts/validate_data.py
 python -m unittest discover -s tests/python -v
 ```
 
-The six schemas in `schemas/` cover research JSON and the social-preview boundaries. Validation checks required fields, controlled categories, real calendar dates, numeric coordinate bounds, duplicate identities, polygon closure and local logo references. The bundled evaluator supports the schema keywords used here and rejects unsupported keywords. A full JSON Schema implementation can also consume the individual schema files. Coordinate bounds and valid dates do not verify historical accuracy.
+The six schemas in `schemas/` cover research JSON and the social-preview boundaries. Validation checks required fields, controlled categories, real calendar dates, numeric coordinate bounds, duplicate identities, one position per institution, polygon closure and local logo references. The bundled evaluator supports the schema keywords used here and rejects unsupported keywords. A full JSON Schema implementation can also consume the individual schema files. Coordinate bounds and valid dates do not verify historical accuracy.
 
 ### Print figures
 
@@ -188,7 +217,7 @@ For the research itself, cite the book: <https://doi.org/10.1515/9783111428895>.
 
 - **Code** (Python scripts, `viz_common.py`, the JavaScript and CSS in `assets/` and next to each figure, HTML scaffolding, tests) — [MIT](LICENSE).
 - **Research data and generated figures** (the JSON files, and the PNG / SVG outputs) — [CC BY 4.0](LICENSE-DATA).
-- The university logos in `Book_DeGruyter/Maps/` and the national flag icons in `Book_DeGruyter/Timeline/` are third-party material and are covered by neither licence. The map pin icons in `assets/remoboko.js` are from [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0).
+- The university logos in `Book_DeGruyter/Maps/` and the national flag icons in `Book_DeGruyter/Timeline/` are third-party material and are covered by neither licence. The map pin icons in `assets/remoboko.js` are from [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0). The libraries and font in `assets/vendor/` keep their own licences.
 
 See [NOTICE.md](NOTICE.md) for the file-by-file breakdown.
 

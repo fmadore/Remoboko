@@ -7,8 +7,8 @@ updates:
     groups:
       test-tooling:
         patterns: ["*"]
-        exclude-patterns: [d3, maplibre-gl]
-    # D3 and MapLibre updates must also update their pinned browser URLs.
+        exclude-patterns: [d3, maplibre-gl, "@fontsource-variable/*"]
+    # These two and the font are published: run `npm run vendor` on their updates.
   - package-ecosystem: pip
     directory: /
     schedule:

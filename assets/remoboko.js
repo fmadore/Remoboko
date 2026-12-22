@@ -37,7 +37,7 @@ export async function loadJSON(url) {
   return res.json();
 }
 
-export const fmtInt = new Intl.NumberFormat('en-GB');
+const fmtInt = new Intl.NumberFormat('en-GB');
 export const formatCount = (n) => fmtInt.format(n);
 export const formatPct = (p) => `${(p * 100).toFixed(p * 100 < 10 ? 1 : 0)}%`;
 
@@ -69,6 +69,8 @@ export function showEmpty(container, message) {
   container.replaceChildren(el('p', { class: 'rb-empty', role: 'status' }, message));
 }
 
+const LONG_LIST = 10; // items before a tooltip list takes two columns
+
 /** Single tooltip per page. Rows are rendered with textContent, never HTML. */
 export function createTooltip() {
   const node = el('div', { class: 'rb-tooltip', role: 'tooltip', 'aria-hidden': 'true' });
@@ -85,6 +87,18 @@ export function createTooltip() {
     if (top + h > window.innerHeight - 8) top = y - h - pad;
     node.style.left = `${Math.max(8, left)}px`;
     node.style.top = `${Math.max(8, top)}px`;
+  }
+
+  /** A tooltip cannot scroll, so a list taller than the frame says how much it leaves out. */
+  function fitList(list) {
+    const total = list.children.length;
+    if (node.offsetHeight <= window.innerHeight - 16) return;
+    const more = el('p', { class: 'rb-tooltip-sub', style: { margin: '4px 0 0' } });
+    list.after(more);
+    do {
+      list.lastElementChild.remove();
+      more.textContent = `and ${total - list.children.length} more; open the table for the full list`;
+    } while (list.children.length > 1 && node.offsetHeight > window.innerHeight - 16);
   }
 
   document.addEventListener('rb:hide-tooltips', () => { node.dataset.open = 'false'; node.setAttribute('aria-hidden', 'true'); });
@@ -104,9 +118,12 @@ export function createTooltip() {
           el('span', { class: r.muted ? 'v muted' : 'v' }, r.value),
         ])));
       }
-      if (content.list?.length) parts.push(el('ul', {}, content.list.map((item) => el('li', {}, item))));
+      const list = content.list?.length ? el('ul', {}, content.list.map((item) => el('li', {}, item))) : null;
+      if (list) parts.push(list);
       if (content.note) parts.push(el('p', { class: 'rb-tooltip-sub', style: { margin: '4px 0 0' } }, content.note));
       node.replaceChildren(...parts);
+      node.classList.toggle('rb-tooltip--wide', (content.list?.length || 0) > LONG_LIST);
+      if (list) fitList(list);
       node.dataset.open = 'true';
       node.setAttribute('aria-hidden', 'false');
       position(x, y);
@@ -181,6 +198,13 @@ export function renderActions(container, { filename, title, source, getSvg, buil
   const resolve = (value) => typeof value === 'function' ? value() : value;
   const metadata = () => ({ title: resolve(title), source: resolve(source) });
 
+  /** Short charts grow to show the open table (see .rb-plot.has-table). */
+  function fitPlot(table) {
+    plot.classList.toggle('has-table', Boolean(table));
+    if (table) plot.style.setProperty('--rb-table-height', `${table.offsetHeight}px`);
+    else plot.style.removeProperty('--rb-table-height');
+  }
+
   function refresh() {
     if (!tableWrap) return;
     const table = buildTable();
@@ -189,6 +213,7 @@ export function renderActions(container, { filename, title, source, getSvg, buil
     const scrollLeft = tableWrap.scrollLeft;
     tableHTML = table.outerHTML;
     tableWrap.replaceChildren(table);
+    fitPlot(table);
     tableWrap.scrollTop = scrollTop;
     tableWrap.scrollLeft = scrollLeft;
     status.textContent = 'Table updated for the current view.';
@@ -199,6 +224,7 @@ export function renderActions(container, { filename, title, source, getSvg, buil
     if (tableWrap) {
       tableWrap.remove();
       tableWrap = null;
+      fitPlot(null);
       plot.querySelectorAll(':scope > svg').forEach((n) => { n.style.visibility = ''; });
       tableBtn.setAttribute('aria-pressed', 'false');
       tableBtn.textContent = 'Show as table';
@@ -209,6 +235,7 @@ export function renderActions(container, { filename, title, source, getSvg, buil
       tableWrap = el('div', { class: 'rb-table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Data table' }, table);
       plot.querySelectorAll(':scope > svg').forEach((n) => { n.style.visibility = 'hidden'; });
       plot.append(tableWrap);
+      fitPlot(table);
       tableBtn.setAttribute('aria-pressed', 'true');
       tableBtn.textContent = 'Show as chart';
     }
@@ -292,25 +319,26 @@ export function onResize(node, draw) {
 
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export const isNarrow = () => window.innerWidth < 640;
+/** Phones and short embeds; the same condition as the collapsed legend card in remoboko.css. */
+export const isCompact = () => window.matchMedia('(max-width: 640px), (max-height: 480px)').matches;
 
 /**
  * fitBounds padding that keeps the data clear of the floating cards: the
  * legend occupies the left strip on desktop and a collapsed pill at the
- * bottom on phones; the tools card occupies the top band.
+ * bottom in compact frames; the tools card occupies the top band.
  */
 export function cardPadding({ legendCard, toolsCard, base = 24 } = {}) {
-  const narrow = isNarrow();
+  const compact = isCompact();
   const NAV = { width: 44, height: 100 }; // MapLibre's top-left zoom and fullscreen group
   return {
     top: base + Math.max(toolsCard?.offsetHeight || 0, NAV.height),
     right: base,
-    bottom: base + (narrow ? (legendCard?.offsetHeight || 0) : 0),
-    left: base + Math.max(!narrow ? (legendCard?.offsetWidth || 0) : 0, NAV.width),
+    bottom: base + (compact ? (legendCard?.offsetHeight || 0) : 0),
+    left: base + Math.max(!compact ? (legendCard?.offsetWidth || 0) : 0, NAV.width),
   };
 }
 
-/** On phones the card starts collapsed behind a "Show key" toggle. */
+/** In compact frames the card starts collapsed behind a "Show key" toggle. */
 export function makeCollapsible(card, { label = 'key' } = {}) {
   const toggle = el('button', { type: 'button', class: 'rb-card-toggle', 'aria-expanded': 'false' }, `Show ${label}`);
   const apply = () => {
@@ -318,13 +346,13 @@ export function makeCollapsible(card, { label = 'key' } = {}) {
     toggle.textContent = open ? `Hide ${label}` : `Show ${label}`;
     toggle.setAttribute('aria-expanded', String(open));
   };
-  card.dataset.open = isNarrow() ? 'false' : 'true';
+  card.dataset.open = isCompact() ? 'false' : 'true';
   toggle.addEventListener('click', () => { card.dataset.open = card.dataset.open === 'true' ? 'false' : 'true'; apply(); });
   card.prepend(toggle);
   apply();
-  let wasNarrow = isNarrow();
+  let wasCompact = isCompact();
   window.addEventListener('resize', () => {
-    if (isNarrow() !== wasNarrow) { wasNarrow = isNarrow(); card.dataset.open = wasNarrow ? 'false' : 'true'; apply(); }
+    if (isCompact() !== wasCompact) { wasCompact = isCompact(); card.dataset.open = wasCompact ? 'false' : 'true'; apply(); }
   });
   return toggle;
 }

@@ -14,7 +14,7 @@ const PRESENTATION = [
 // Properties that SVG descendants inherit; the others are written only when
 // they differ from their initial value.
 const NOT_INHERITED = { opacity: '1', display: 'inline', 'clip-path': 'none', 'vector-effect': 'none', 'dominant-baseline': 'auto' };
-const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap';
+const FONT_CSS_URL = new URL('./vendor/fonts.css', import.meta.url).href;
 const FONT_TIMEOUT = 5000;
 
 const svgElement = (name, attributes = {}) => {
@@ -32,14 +32,15 @@ function parseUnicodeRange(value) {
 }
 
 /**
- * One entry per font file in a font-service stylesheet. A variable font is
- * served once per requested weight from the same file; it is embedded once.
+ * One entry per font file in a stylesheet, with URLs resolved against it. A
+ * file named by several weights is embedded once.
  */
-export function fontFiles(css) {
+export function fontFiles(css, base = FONT_CSS_URL) {
   const files = new Map();
   for (const block of String(css || '').match(/@font-face\s*{[^}]*}/g) || []) {
-    const url = block.match(/url\(['"]?(https:[^)'"\s]+)['"]?\)/)?.[1];
-    if (!url) continue;
+    const source = block.match(/url\(['"]?([^)'"\s]+)['"]?\)/)?.[1];
+    if (!source) continue;
+    const url = new URL(source, base).href;
     const property = (name) => block.match(new RegExp(`${name}\\s*:\\s*([^;}]+)`))?.[1].trim();
     const weights = (property('font-weight') || '400').split(/\s+/).map(Number).filter(Number.isFinite);
     if (!files.has(url)) {
@@ -98,7 +99,7 @@ function fontSource(url) {
 /** Embedded Source Sans 3 faces for the characters present in an export. */
 async function fontFaceCss(text) {
   try {
-    fontFilesPromise ||= fetchBounded(FONT_CSS_URL).then((response) => response.text()).then(fontFiles);
+    fontFilesPromise ||= fetchBounded(FONT_CSS_URL).then((response) => response.text()).then((css) => fontFiles(css));
     const files = fontFilesForText(await fontFilesPromise, text);
     const sources = await Promise.all(files.map((file) => fontSource(file.url)));
     return files.map((file, index) => fontFaceRule(file, sources[index])).join('\n');

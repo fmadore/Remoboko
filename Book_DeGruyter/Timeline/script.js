@@ -1,11 +1,10 @@
 // Interactive timeline of the Book_DeGruyter events (data.json).
 // Desktop: a horizontal axis with Benin above and Togo below, labels
-// staggered in lanes. Phones: one vertical column, to scale where the
-// dates allow and pushed apart where they crowd.
+// staggered in lanes. Narrow frames: a chronological list.
 import * as d3 from '../../assets/d3.js';
 import {
   COUNTRY_COLORS, SOURCE_LINE, loadJSON, createTooltip, renderLegend, renderSegmented, renderActions,
-  buildTable, showEmpty, availablePlotHeight, updateQueryState,
+  buildTable, showEmpty, availablePlotHeight, updateQueryState, measureText,
 } from '../../assets/remoboko.js';
 import { createChart, bindTooltip } from '../../assets/chart.js';
 import { normalizeTimeline, formatEventDate } from '../../assets/data.js';
@@ -19,6 +18,8 @@ const tooltip = createTooltip();
 const TITLE = 'Religion, education and politics in Togo and Benin, 1960–2010';
 const CATEGORIES = ['Religion', 'Education', 'Politics'];
 const LABEL_LEADING = 1.1; // em; three wrapped lines fit one 38px lane
+const AXIS_MIN = 760; // px: narrower plots cannot place the staggered labels without overlaps
+const COLUMNS_MIN = 440; // px: room for date, event and theme on one line of the list
 
 let events = [];
 let years = '';
@@ -91,32 +92,35 @@ function draw() {
   const width = plot.clientWidth;
   svg.selectAll('*').remove();
   const data = visibleEvents();
-  if (width < 640) drawVertical(data, width); else drawHorizontal(data, width);
-  desc.textContent = `${data.length} ${category === 'All' ? '' : `${category.toLowerCase()} `}events from the book, ${years}. ${width < 640 ? 'Chronological list with country and date; spacing does not represent elapsed time.' : 'Benin above the axis, Togo below.'}`;
+  const list = width < AXIS_MIN;
+  svg.classed('is-list', list);
+  if (list) drawList(data, width); else drawHorizontal(data, width);
+  desc.textContent = `${data.length} ${category === 'All' ? '' : `${category.toLowerCase()} `}events from the book, ${years}. ${list ? 'Chronological list with country and date; spacing does not represent elapsed time.' : 'Benin above the axis, Togo below.'}`;
   plot.setAttribute('aria-label', `${viewTitle()}. ${data.length} events.`);
 }
 
 function drawHorizontal(data, width) {
   const minLanes = 5;
   const laneStep = 38;   // room for a two-line label inside its own lane
-  const laneBase = 22;
+  const laneBase = { Benin: 22, Togo: 32 }; // Togo's labels start below the year labels
+  const yearRow = laneBase.Togo - laneBase.Benin;
   const labelWidth = Math.min(124, Math.max(96, (width - 120) / 8.5));
   // The spine ends at the last event, so the right margin holds half a label.
   const margin = { top: 14, right: Math.ceil(labelWidth / 2) + 4, bottom: 14, left: 60 };
-  const height = Math.max(availablePlotHeight(plot), margin.top + margin.bottom + 2 * (laneBase + minLanes * laneStep) + 8);
+  const height = Math.max(availablePlotHeight(plot), margin.top + margin.bottom + 2 * (laneBase.Benin + minLanes * laneStep) + yearRow + 4);
   plot.style.minHeight = `${height}px`;
   svg.attr('viewBox', `0 0 ${width} ${height}`).attr('width', width).attr('height', height);
 
   const x = d3.scaleUtc().domain(timeDomain()).range([margin.left, width - margin.right]);
-  const axisY = height / 2;
+  const axisY = (height - yearRow) / 2;
   // Taller embeds get more lanes, up to eight per side, and so fewer crowded labels.
-  const laneCount = Math.max(minLanes, Math.min(8, Math.floor((axisY - margin.top - laneBase - 52) / laneStep) + 1));
+  const laneCount = Math.max(minLanes, Math.min(8, Math.floor((axisY - margin.top - laneBase.Benin - 52) / laneStep) + 1));
   const minLabelGap = labelWidth + 6;
   const neighbourGap = 44;
 
   // Country names head the two sides of the axis, left of its first year.
   svg.append('text').attr('class', 'axis-label').attr('x', 0).attr('y', axisY - 10).text('Benin');
-  svg.append('text').attr('class', 'axis-label').attr('x', 0).attr('y', axisY + 19).text('Togo');
+  svg.append('text').attr('class', 'axis-label').attr('x', 0).attr('y', axisY + 23).text('Togo');
 
   const eventsLayer = svg.append('g');
 
@@ -146,7 +150,7 @@ function drawHorizontal(data, width) {
   const groups = eventsLayer.selectAll('g.event').data(data, (d) => d.id).join('g')
     .attr('class', 'event')
     .attr('transform', (d) => `translate(${x(d.date)},${axisY})`)
-    .attr('tabindex', 0).attr('role', 'img').attr('data-key', (d) => d.id)
+    .attr('role', 'img').attr('data-key', (d) => d.id)
     .attr('aria-label', (d) => `${formatEventDate(d)}, ${d.country}, ${d.category}: ${d.event}`);
 
   // Leader lines sit beneath every label, so a crowded decade never strikes through text.
@@ -162,7 +166,7 @@ function drawHorizontal(data, width) {
     const text = g.append('text').attr('class', 'event-text').attr('text-anchor', 'middle').text(d.event).call(wrap, labelWidth);
     const lines = text.selectAll('tspan').size();
     const lane = assignLane(d.country, x(d.date), lines);
-    const labelY = side * (laneBase + lane * laneStep);
+    const labelY = side * (laneBase[d.country] + lane * laneStep);
     text.attr('y', labelY + (side < 0 ? -6 - 11 : 13)).selectAll('tspan').attr('y', labelY + (side < 0 ? -6 - 11 : 13));
     // Multi-line labels above the axis grow upwards: shift them so the last line sits by the leader
     const lineHeight = LABEL_LEADING * parseFloat(window.getComputedStyle(text.node()).fontSize);
@@ -177,9 +181,9 @@ function drawHorizontal(data, width) {
       .attr('y1', side * 4).attr('y2', labelY).attr('stroke', color).attr('stroke-opacity', 0.55);
   });
 
-  // Axis drawn last: year labels sit just below the line on white plates, over any leader lines
-  const axis = svg.append('g').attr('class', 'rb-axis').attr('transform', `translate(0,${axisY})`)
-    .call(d3.axisBottom(x).ticks(d3.utcYear.every(5)).tickSize(0).tickPadding(6).tickFormat(d3.utcFormat('%Y')));
+  // Year labels cover leaders on white plates, below the row of Togo's dots and beneath every event.
+  const axis = eventsLayer.insert('g', 'g.event').attr('class', 'rb-axis').attr('transform', `translate(0,${axisY})`)
+    .call(d3.axisBottom(x).ticks(d3.utcYear.every(5)).tickSize(0).tickPadding(12).tickFormat(d3.utcFormat('%Y')));
   axis.selectAll('.tick text').each(function plate() {
     const bbox = this.getBBox();
     d3.select(this.parentNode).insert('rect', 'text').attr('x', bbox.x - 4).attr('y', bbox.y - 1)
@@ -195,36 +199,49 @@ function drawHorizontal(data, width) {
   }
 }
 
-function drawVertical(data, width) {
-  // A chronological list: measured rows keep long event names clear of their date/country.
-  const margin = { top: 12, right: 8, bottom: 12, left: 30 };
+/** A chronological list: one line per event where the frame allows, two on phones. */
+function drawList(data, width) {
+  const margin = { top: 8, right: 8, bottom: 8, left: 30 };
   const lineX = 12;
+  const columns = width >= COLUMNS_MIN;
+  const meta = (d) => `${d.country} · ${d.category}`;
+  const widest = (texts) => Math.ceil(Math.max(0, ...texts.map((text) => measureText(svg, text, 'event-date'))));
+  const dateWidth = columns ? widest(data.map((d) => formatEventDate(d, { short: true }))) + 14 : 0;
+  const metaWidth = columns ? widest(data.map(meta)) + 14 : 0;
+  const eventX = margin.left + dateWidth;
+
   const line = svg.append('line').attr('class', 'event-spine')
     .attr('x1', lineX).attr('x2', lineX).attr('y1', margin.top);
   const groups = svg.append('g').selectAll('g.event').data(data, (d) => d.id).join('g')
-    .attr('class', 'event').attr('tabindex', 0).attr('role', 'img').attr('data-key', (d) => d.id)
+    .attr('class', 'event').attr('role', 'img').attr('data-key', (d) => d.id)
     .attr('aria-label', (d) => `${formatEventDate(d)}, ${d.country}, ${d.category}: ${d.event}`);
   groups.append('rect').attr('class', 'rb-hit').attr('x', 0).attr('y', 0).attr('width', width);
   groups.append('circle').attr('class', 'event-dot').attr('cx', lineX).attr('cy', 13).attr('r', 5)
     .attr('fill', (d) => COUNTRY_COLORS[d.country]);
-  groups.append('text').attr('class', 'event-text').attr('x', margin.left).attr('y', 17)
-    .text((d) => d.event).call(wrap, Math.max(40, width - margin.left - margin.right));
+  groups.append('text').attr('class', 'event-text').attr('x', eventX).attr('y', 17)
+    .text((d) => d.event).call(wrap, Math.max(40, width - eventX - metaWidth - margin.right));
   let nextY = margin.top;
   groups.each(function place(d) {
     const group = d3.select(this);
     const textHeight = group.select('text.event-text').node().getBBox().height;
-    const metadataY = 20 + textHeight;
-    const rowHeight = Math.max(64, metadataY + 20);
+    const date = formatEventDate(d, { short: true });
+    let rowHeight = Math.max(26, textHeight + 10);
+    if (columns) {
+      group.append('text').attr('class', 'event-date').attr('x', margin.left).attr('y', 17).text(date);
+      group.append('text').attr('class', 'event-date').attr('x', width - margin.right).attr('y', 17).attr('text-anchor', 'end').text(meta(d));
+    } else {
+      const metadataY = 18 + textHeight;
+      rowHeight = metadataY + 14;
+      group.append('text').attr('class', 'event-date').attr('x', margin.left).attr('y', metadataY).text(`${date} · ${meta(d)}`);
+    }
     group.attr('transform', `translate(0,${nextY})`);
     group.select('.rb-hit').attr('height', rowHeight);
-    group.append('text').attr('class', 'event-date').attr('x', margin.left).attr('y', metadataY)
-      .text(`${formatEventDate(d, { short: true })} · ${d.country} · ${d.category}`);
     nextY += rowHeight;
   });
   const height = Math.max(availablePlotHeight(plot), nextY + margin.bottom);
   plot.style.minHeight = `${height}px`;
   svg.attr('viewBox', `0 0 ${width} ${height}`).attr('width', width).attr('height', height);
-  line.attr('y2', Math.max(margin.top, nextY - 30));
+  line.attr('y2', Math.max(margin.top, nextY - 13));
   attachHover(groups);
 }
 

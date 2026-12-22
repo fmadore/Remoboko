@@ -1,6 +1,6 @@
 // Proportional-area institution circles and an equivalent linked data table.
 import { SEQ_COLOR, loadJSON, el, formatCount, createTooltip, makeCollapsible, buildTable } from '../assets/remoboko.js';
-import { createMapView, groupCollaborators, collaboratorRadius, profileList } from '../assets/maps.js';
+import { createMapView, groupCollaborators, collaboratorRadius, profileList, showDataFailure } from '../assets/maps.js';
 
 async function main() {
   let places;
@@ -9,10 +9,7 @@ async function main() {
   try {
     ({ places, unmapped, total } = groupCollaborators(await loadJSON('Data/Collaborators_data.json')));
   } catch {
-    const view = createMapView({ style: 'light' });
-    view.setData(el('p', {}, 'The collaborator records could not be read. Reload the page to try again.'),
-      el('a', { href: 'Data/Collaborators_data.json' }, 'Read the source data'));
-    view.fail('The collaborator data could not be loaded.');
+    showDataFailure({ records: 'collaborator', href: 'Data/Collaborators_data.json', style: 'light' });
     return;
   }
   const shown = total - unmapped.length;
@@ -28,7 +25,7 @@ async function main() {
     if (!view.map) return;
     tooltip.hide();
     popup?.remove();
-    popup = new view.lib.Popup({ offset: collaboratorRadius(place.count) + 4, maxWidth: '300px' })
+    popup = new view.lib.Popup({ offset: collaboratorRadius(place.count) + 4, maxWidth: 'min(300px, 62vw)' })
       .setLngLat([place.lng, place.lat]).setDOMContent(el('div', { class: 'rb-popup' },
         el('p', { class: 'rb-popup-title' }, place.affiliation),
         el('p', { class: 'rb-popup-sub' }, `${place.country} · ${formatCount(place.count)} ${place.count === 1 ? 'collaborator' : 'collaborators'}`),
@@ -64,8 +61,8 @@ async function main() {
 
   const geojson = {
     type: 'FeatureCollection', features: places.map((place) => ({
-      type: 'Feature', id: place.id,
-      properties: { affiliation: place.affiliation, country: place.country, count: place.count, r: collaboratorRadius(place.count) },
+      type: 'Feature',
+      properties: { id: place.id, affiliation: place.affiliation, country: place.country, count: place.count, r: collaboratorRadius(place.count) },
       geometry: { type: 'Point', coordinates: [place.lng, place.lat] },
     })),
   };
@@ -73,7 +70,8 @@ async function main() {
     onStyleLoad: (activeMap) => {
       hovered = null;
       tooltip.hide();
-      if (!activeMap.getSource('collaborators')) activeMap.addSource('collaborators', { type: 'geojson', data: geojson });
+      // Map tiles drop text feature ids, so hover state and clicks identify a circle by its id property.
+      if (!activeMap.getSource('collaborators')) activeMap.addSource('collaborators', { type: 'geojson', data: geojson, promoteId: 'id' });
       if (!activeMap.getLayer('collaborators-circles')) activeMap.addLayer({
         id: 'collaborators-circles', type: 'circle', source: 'collaborators',
         // Larger institutions draw first, so overlapping smaller ones stay visible and selectable.

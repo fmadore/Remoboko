@@ -26,7 +26,7 @@ let records;
 let zoomOrigin = null; // the clicked cell's rectangle while a zoom animates
 
 try {
-  const normalized = normalizePublications(await loadJSON('Data/Publications_and_activities_data.json'));
+  const normalized = normalizePublications(await loadJSON('Data/Publications_and_activities_summary.json'));
   records = normalized.records;
   const skipped = normalized.issues.length;
   if (!records.length) throw new Error('No valid dated outputs are available.');
@@ -87,6 +87,7 @@ function typeOf(node) {
 }
 
 function draw() {
+  renderCrumbs(); // First: the breadcrumb's row changes the height left for the plot.
   const width = plot.clientWidth;
   const height = Math.max(280, availablePlotHeight(plot));
   plot.style.minHeight = '280px';
@@ -110,7 +111,7 @@ function draw() {
 
   const cells = svg.selectAll('g.cell').data(leaves, (d) => d.data.name);
   cells.exit().remove();
-  const enter = cells.enter().append('g').attr('class', 'cell').attr('tabindex', 0);
+  const enter = cells.enter().append('g').attr('class', 'cell');
   enter.append('rect');
   enter.append('text').attr('class', 'name');
   enter.append('text').attr('class', 'count');
@@ -122,7 +123,8 @@ function draw() {
   const transition = animate ? d3.transition().duration(ZOOM_MS).ease(d3.easeExpOut) : null;
 
   all.attr('role', (d) => d.children ? 'button' : 'img').attr('data-key', (d) => d.data.name);
-  all.attr('aria-label', (d) => `${d.data.name}: ${d.value} (${formatPct(d.value / total)})`);
+  all.classed('is-zoomable', (d) => Boolean(d.children));
+  all.attr('aria-label', (d) => `${d.data.name} ${d.value} (${formatPct(d.value / total)})`);
   const rects = all.select('rect').attr('fill', fillFor);
   const place = (selection) => selection
     .attr('x', (d) => d.x0).attr('y', (d) => d.y0)
@@ -150,7 +152,7 @@ function draw() {
     const ink = readableInk(fill.formatHex());
     const name = g.select('text.name').attr('fill', ink).text(d.data.name);
     name.selectAll('tspan').remove();
-    const count = g.select('text.count').text(formatCount(d.value)).attr('fill', ink);
+    const count = g.select('text.count').text(` ${formatCount(d.value)}`).attr('fill', ink);
     const nameW = name.node().getComputedTextLength();
     const countW = count.node().getComputedTextLength();
     let nameLines = 0;
@@ -199,15 +201,14 @@ function draw() {
     highlight: (d) => all.classed('is-dim', (o) => d !== null && o !== d),
     anchor: (box) => [box.left + 20, box.top + 20],
   });
-  all.on('click', (event, d) => { if (d.children) zoomTo(findNode(current, d.data.name), event.currentTarget); })
+  all.on('click', (event, d) => { if (d.children) zoomTo(findNode(current, d.data.name), { cell: event.currentTarget, focus: !event.detail }); })
     .on('keydown', (event, d) => {
       if ((event.key === 'Enter' || event.key === ' ') && d.children) {
         event.preventDefault();
-        zoomTo(findNode(current, d.data.name), event.currentTarget);
+        zoomTo(findNode(current, d.data.name), { cell: event.currentTarget, focus: true });
       }
     });
 
-  renderCrumbs();
   plot.setAttribute('aria-label', `${viewTitle()}. ${total} outputs; ${leaves.length} ${LEVELS[current.depth]} groups.`);
 }
 
@@ -215,8 +216,11 @@ function findNode(parent, name) {
   return parent.children.find((c) => c.data.name === name);
 }
 
-/** Zoom to a node; `cell` is the clicked cell when zooming in. */
-function zoomTo(node, cell = null) {
+/**
+ * Zoom to a node; `cell` is the clicked cell when zooming in. Focus moves to the
+ * new cells for keyboard users only: it opens a tooltip a pointer did not ask for.
+ */
+function zoomTo(node, { cell = null, focus = false } = {}) {
   current = node;
   tooltip.hide();
   updateQueryState({ path: current === root ? null : JSON.stringify(current.ancestors().reverse().slice(1).map((item) => item.data.name)) });
@@ -224,7 +228,7 @@ function zoomTo(node, cell = null) {
   zoomOrigin = { rect: rect && { x: rect.getAttribute('x'), y: rect.getAttribute('y'), width: rect.getAttribute('width'), height: rect.getAttribute('height') } };
   svg.selectAll('g.cell').remove(); // Every cell belongs to the new level.
   try { chart.render(); } finally { zoomOrigin = null; }
-  svg.select('g.cell').node()?.focus();
+  if (focus) svg.select('g.cell').node()?.focus();
 }
 
 function viewTitle() {
@@ -234,10 +238,11 @@ function viewTitle() {
 function renderCrumbs() {
   const focusedLabel = crumbs.contains(document.activeElement) ? document.activeElement.textContent : null;
   const path = current.ancestors().reverse();
+  crumbs.hidden = current === root;
   crumbs.replaceChildren(...path.map((node, i) => {
     const last = i === path.length - 1;
     const label = node === root ? 'All outputs' : node.data.name;
-    return el('li', { 'aria-current': last ? 'true' : null }, last ? label : el('button', { type: 'button', onclick: () => zoomTo(node) }, label));
+    return el('li', { 'aria-current': last ? 'true' : null }, last ? label : el('button', { type: 'button', onclick: (event) => zoomTo(node, { focus: !event.detail }) }, label));
   }));
   if (focusedLabel) Array.from(crumbs.querySelectorAll('button')).find((button) => button.textContent === focusedLabel)?.focus();
 }

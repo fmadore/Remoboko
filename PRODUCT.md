@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Static HTML, CSS and ES-module JavaScript served from GitHub Pages, no build step. D3 (CDN) for charts, MapLibre GL (CDN) with OpenFreeMap vector styles for maps. Python stays only for print figures (matplotlib timelines, gender proportion bar) and NLP word clouds.
+Static HTML, CSS and ES-module JavaScript served from GitHub Pages, no build step. D3 for charts, MapLibre GL with OpenFreeMap vector styles for maps; both libraries and the font are served from this repository. Python stays only for print figures (matplotlib timelines, gender proportion bar) and NLP word clouds.
 
 ## Users
 
@@ -25,7 +25,7 @@ The figures are built directly on the project's own published research data (33 
 ## Operating Context
 
 - Each HTML page is embedded via `<iframe>` on remoboko.hypotheses.org and also opened standalone from README and book links. Pages therefore fill their viewport and carry no site chrome.
-- Existing URLs are permanent: `Book_DeGruyter/Maps/UAC_UL_locations_map.html`, `universities_map.html`, `points_of_interest.html`, `Book_DeGruyter/Timeline/index.html`, `Final report/collaborators_by_country.html`, `collaborators_map.html`, `treemap_chart.html`, `activities_type_over_time.html`.
+- Existing URLs are permanent: `Book_DeGruyter/Maps/UAC_UL_locations_map.html`, `universities_map.html`, `points_of_interest.html`, `Book_DeGruyter/Timeline/index.html`, `Final report/collaborators_by_country.html`, `collaborators_gender.html`, `collaborators_map.html`, `treemap_chart.html`, `activities_type_over_time.html`.
 - Hosting is GitHub Pages from the master branch; CI runs data validation, Python/JavaScript unit tests, browser regressions, linting and headless print generation. Generated artifacts and failure traces are retained.
 - Basemaps: OpenFreeMap vector styles rendered by MapLibre GL (no API key). CARTO raster tiles are watermarked without a key and must not return.
 
@@ -33,9 +33,9 @@ The figures are built directly on the project's own published research data (33 
 
 Confirmed (must survive the rebuild):
 - Image export of every chart (PNG and SVG) plus CSV of the current view, including active filters and drilldowns.
-- Map search box with autocomplete and per-country marker toggles on the points-of-interest map.
+- Map search box with autocomplete (name, type or country, in English or French) and per-country marker toggles on the points-of-interest map.
 - Detailed / Light / Dark basemap switch on every map.
-- Accessible map data tables remain usable if WebGL, the library CDN or basemaps fail. Keyboard search, marker selection and retry/status controls support non-pointer access.
+- Accessible map data tables remain usable if WebGL, the map library or basemaps fail. Keyboard search, marker selection and retry/status controls support non-pointer access.
 - Shareable timeline theme, activity period/hidden-series and treemap path in URL query parameters; permanent page paths stay unchanged.
 - Same data files and same figures; interaction details may change.
 
@@ -81,4 +81,4 @@ Figures are read on phones inside blog posts: legible at 360px wide, keyboard-re
 - Word-cloud source coverage is explicit: 74/114 English and 34/65 French records have usable abstracts; 72/181 outputs lack abstracts overall. German is outside the two-language NLP workflow.
 - The abstract field mixes short abstracts and long blog text. Token frequency weights longer records more; optional document frequency gives each included record one vote per term. Both publish inspectable frequency CSVs.
 - Timeline records encode date precision, set from the book's wording, and dates are displayed only to that precision. They do not carry item-level citations; future curation needs evidence.
-- Browser tests use pinned local libraries and controlled basemap responses. They verify the product's behavior, not the continued availability of external services.
+- Browser tests use pinned local libraries and controlled basemap responses. They verify the product's behavior, not the continued availability of external services, which a weekly workflow checks.

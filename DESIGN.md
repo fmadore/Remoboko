@@ -152,7 +152,7 @@ Every Remoboko figure is a whole page that happens to be embedded in an iframe: 
 
 The material is white paper and near-black ink. Two greys carry everything subordinate (descriptions, axis labels, sources); colour is spent only on data, and only from two fixed sources: the pinned country trio and an eight-slot categorical palette that never generates hues. Density is editorial rather than dashboard: one figure per page, 22px title, 15px body, 12px axis type, 4px rhythm.
 
-Maps follow the same doctrine with a header strip and a full-bleed MapLibre body; the only floating surfaces are the legend card and the search/basemap tools, and on phones the legend collapses to a single "Show key" link so the data keeps the frame.
+Maps follow the same doctrine with a header strip and a full-bleed MapLibre body; the only floating surfaces are the legend card and the search/basemap tools, and on phones and in short embeds the legend collapses to a single "Show key" link so the data keeps the frame.
 
 **Key Characteristics:**
 - The figure is the page: 100dvh flex column, no chrome, embeds cleanly at any iframe height.
@@ -204,7 +204,7 @@ A white page, an ink ramp of three steps, and colour spent only on data from two
 **Body Font:** Source Sans 3 (same family)
 **Label/Mono Font:** none; numerals use `font-variant-numeric: tabular-nums` wherever they align.
 
-**Character:** One workhorse humanist sans at three weights (400, 600, 700), loaded from Google Fonts and embedded as woff2 into exported SVGs when the font service is available: each variable-font file once, and only the unicode subsets the figure's text uses. Font fetches are bounded and exports fall back to the declared system fonts offline. Exported marks snapshot computed styles, including page-specific and responsive rules, with hover dimming removed; a value is written once where it changes and inherited below. Nothing is set in a second face; hierarchy comes from size, weight, and the three inks.
+**Character:** One workhorse humanist sans at three weights (400, 600, 700), served from `assets/vendor/` and embedded as woff2 into exported SVGs: each variable-font file once, and only the unicode subsets the figure's text uses. Font fetches are bounded and exports fall back to the declared system fonts if they fail. Exported marks snapshot computed styles, including page-specific and responsive rules, with hover dimming removed; a value is written once where it changes and inherited below. Nothing is set in a second face; hierarchy comes from size, weight, and the three inks.
 
 ### Hierarchy
 - **Title** (700, 22px / 1.375rem, 1.2, -0.01em, `text-wrap: balance`): the figure's H1, top-left. Drops to 19px (1.1875rem) under 640px.
@@ -221,11 +221,13 @@ A white page, an ink ramp of three steps, and colour spent only on data from two
 
 ## Layout
 
-A chart page is a single flex column pinned to the viewport: `min-height: 100dvh`, padding 24px top / 32px sides / 16px bottom, 16px gap between head, controls, plot and footer. The head is capped at 72ch. The controls row (legend left, segmented toggle pushed right with `margin-left: auto`) wraps freely. The plot is `flex: 1 1 auto` with `min-height: 0`, and its SVG fills it at `width: 100%; height: 100%`, so the figure takes whatever height the iframe gives and redraws on resize via ResizeObserver. The footer is a hairline-topped row (`border-top: 1px solid grid`, 12px padding-top), source line left and actions right, both in Small / ink-3.
+A chart page is a single flex column pinned to the viewport: `min-height: 100dvh`, padding 24px top / 32px sides / 16px bottom, 16px gap between head, controls, plot and footer. The head is capped at 72ch. The controls row holds the legend, which wraps in the space left of the segmented toggle; the toggle takes its own row only when the legend would get less than 18rem. The plot is `flex: 1 1 auto` with `min-height: 0`, and its SVG fills it at `width: 100%; height: 100%`, so the figure takes whatever height the iframe gives and redraws on resize via ResizeObserver. The footer is a hairline-topped row (`border-top: 1px solid grid`, 12px padding-top), source line left and actions right, both in Small / ink-3.
 
 A map page is `position: fixed; inset: 0`, a flex column with a header strip (12px 16px 10px padding, hairline bottom rule) over a map body that takes the rest. Floating cards sit 12px from the edges: legend bottom-left, tools (search above basemap toggle) top-right, and `cardPadding()` adds their measured size to `fitBounds` so pins never hide under a card.
 
-Under 640px: page padding tightens to 16px sides / 12px bottom with a 12px gap; the title drops one size; the map header tightens to 10px 12px 8px; the legend card collapses to a "Show key" link, is capped at 42% height and 60vw width; the search box narrows to `min(60vw, 260px)`. Charts also switch internally at their own width thresholds (bars stack their labels above the mark below 480px).
+Under 640px: page padding tightens to 16px sides / 12px bottom with a 12px gap; the title drops one size; the map header tightens to 10px 12px 8px; the legend card collapses to a "Show key" link, capped at 60vw width; the search box narrows to `min(60vw, 260px)`. Charts also switch internally at their own width thresholds (bars stack their labels above the mark below 480px; the timeline becomes a chronological list below 760px, where its staggered labels would overlap, and that list stacks date and theme under the event below 440px).
+
+Frames up to 480px high collapse the legend card too, at any width. An open legend card always stops short of the zoom and fullscreen controls. A short chart grows, up to 360px, to show its open table.
 
 Spacing rhythm is the 4px scale (4, 8, 12, 16, 24, 32). Bar marks are capped at 24px thick; rows adapt between 20 and 30px on desktop and 42 and 48px on phones so hit targets stay finger-sized.
 
@@ -249,8 +251,8 @@ Corners are near-square. The base radius is 4px (tooltip, cards, popups, search 
 ### Buttons
 The system has no filled button. Actions are text.
 - **Action link** (footer): Small / ink-3, `padding: 2px 0`, no background, no border, underline that is transparent at rest and becomes `currentColor` on hover as the text turns ink. The pressed state (`aria-pressed="true"`, e.g. "Show as chart") is ink at 600. Download actions carry a 12px inline SVG arrow.
-- **Card toggle** ("Show key"/"Hide key"): Label / Reference Blue, underlined, shown only under 640px.
-- **Breadcrumb** (treemap): Reference Blue text buttons separated by "›" in ink-3; the current level is ink at 600 with no link.
+- **Card toggle** ("Show key"/"Hide key"): Label / Reference Blue, underlined, shown only under 640px wide or 480px high.
+- **Breadcrumb** (treemap): Reference Blue text buttons separated by "›" in ink-3; the current level is ink at 600 with no link. Hidden at the top level, where there is nowhere to go back to.
 
 ### Chips
 - **Legend key**: 12px swatch plus Label text in ink-2, optional count in ink-3 tabular. As a toggle (`<button>`) it turns ink on hover; when hidden (`aria-pressed="false"`) the text drops to ink-3 with a 1px line-through and the swatch to 25% opacity. Keys never take a background or a border.
@@ -261,11 +263,11 @@ The system has no filled button. Actions are text.
 
 ### Cards / Containers
 - **Map card**: absolute, paper, 4px radius, Float shadow, `10px 12px` padding, Label size, `max-width: min(92vw, 360px)`. The legend card stacks Column-head headings ("Country", "Type", size key) with 10px between blocks and lays its keys vertically. The tools card is a transparent, shadowless stack; only its children (search, segmented) carry the shadow.
-- **Tooltip**: fixed, paper, 1px hairline border, 4px radius, Float shadow, `8px 10px`, max 300px. Title at 600, sub-line in Small / ink-3, then a three-column grid (swatch line, key in ink-2, value right-aligned at 600 tabular) or a plain list. One tooltip per page, positioned 12px from the pointer and flipped at the viewport edge; content is text only.
-- **Map popup**: MapLibre's popup restyled to paper, 4px radius, Float shadow, Label size; title at Body size 600, sub-lines in Small / ink-3, an optional 56px image with 4px corners.
+- **Tooltip**: fixed, paper, 1px hairline border, 4px radius, Float shadow, `8px 10px`, max 300px (440px with two columns for lists of more than ten names; a list still too tall for the frame ends with how many names it leaves to the table). Title at 600, sub-line in Small / ink-3, then a three-column grid (swatch line, key in ink-2, value right-aligned at 600 tabular) or a plain list. One tooltip per page, positioned 12px from the pointer and flipped at the viewport edge; content is text only.
+- **Map popup**: MapLibre's popup restyled to paper, 4px radius, Float shadow, Label size; title at Body size 600, sub-lines in Small / ink-3, an optional 56px image with 4px corners. It opens above the floating cards, which short frames leave no room to avoid, and is at most 62% of the frame wide so that it always fits beside its place.
 
 ### Inputs / Fields
-- **Search**: `min(92vw, 300px)`, paper, 1px hairline border, 4px radius, Float shadow, `8px 12px 8px 34px` with a 14px ink-3 magnifier SVG at left; placeholder in ink-3. Results drop 4px below in a paper, 4px-radius, Float-shadow list; rows are Label size with a muted country at right; hover and `aria-selected` take Hover Wash. Focus uses the global 2px ink outline.
+- **Search**: `min(92vw, 300px)`, paper, 1px hairline border, 4px radius, Float shadow, `8px 12px 8px 34px` with a 14px ink-3 magnifier SVG at left; placeholder in ink-3. Results drop 4px below in a paper, 4px-radius, Float-shadow list; rows are Label size with the type and country muted at right; typing any of these finds a place, in English or French and without accents; hover and `aria-selected` take Hover Wash. Focus uses the global 2px ink outline.
 
 ### Navigation
 There is none inside a figure. The index (`index.html`) is a 72ch single column: 28px H1, ink-2 lede, uppercase Column-head section headings ruled beneath, and a hairline-ruled list of links at 600 with ink-2 descriptions.
@@ -274,12 +276,12 @@ There is none inside a figure. The index (`index.html`) is a 72ch single column:
 - "Show as table" replaces the SVG with a full-width table in Label size, tabular numerals. Caption above in Small / ink-3. Open tables update with filters and drilldown; CSV uses the same displayed rows. Sticky paper header row in Column-head style; cells `5px 10px 5px 0` with a 1px grid rule beneath; numeric columns right-aligned; rows take Hover Wash.
 
 ### Chart marks (signature)
-Shared SVG classes carry the whole chart vocabulary: axis text in Small / ink-3 tabular; axis lines and gridlines 1px crisp in Axis and Grid; category labels in Label / ink; value labels in Small / ink at 600; annotations in Small / ink with 1px ink-3 leader lines; a transparent row-wide hit rectangle that takes Hover Wash; marks that dim to 35% opacity when a sibling is hovered. First draw animates 400 to 700ms with `easeExpOut` and per-item stagger, and is skipped entirely under `prefers-reduced-motion`.
+Shared SVG classes carry the whole chart vocabulary: axis text in Small / ink-3 tabular; axis lines and gridlines 1px crisp in Axis and Grid; category labels in Label / ink; value labels in Small / ink at 600; a transparent row-wide hit rectangle that takes Hover Wash; marks that dim to 35% opacity when a sibling is hovered. First draw animates 400 to 700ms with `easeExpOut` and per-item stagger, and is skipped entirely under `prefers-reduced-motion`. A chart's marks are one tab stop: arrow keys, Home and End move between them, each announcing its values.
 
 ### Map markers (signature)
-- **Pin**: 30 by 38px teardrop, body filled with the country colour via `--pin`, a white 16px Font Awesome type icon (mosque / church / school / university / landmark) centred in the head, Pin lift shadow, scales 1.12 on hover and focus from its tip.
+- **Pin**: 30 by 38px teardrop, body filled with the country colour via `--pin`, a 16px Font Awesome type icon (mosque / church / school / university / landmark), in ink or paper, whichever reads better on the country colour, centred in the head, Pin lift shadow, scales 1.12 on hover and focus from its tip.
 - **Logo marker**: 48px square, 8px radius, 2px white border, Float shadow, scales 1.08 on hover.
-- **Group badge**: where same-country pins would cover each other below zoom 16, one 30px circle in the country colour, 2px white ring, Float shadow, the count in Label 700 with readable ink. It is a button naming every place it holds; selecting it zooms to them and moves focus to the first pin. A searched or listed place always keeps its own pin. The legend's type key shows it as "Nearby places".
+- **Group badge**: where same-country pins, or a badge and its neighbours, would cover each other below zoom 16, one 30px circle in the country colour, 2px white ring, Float shadow, the count in Label 700 with readable ink. It is a button naming every place it holds; selecting it zooms to them and moves focus to the first pin. A searched or listed place always keeps its own pin. The legend's type key shows it as "Nearby places".
 - **Bubble**: MapLibre circle in Series Blue at 80% opacity (100% on hover), 2px white stroke, radius `7 * sqrt(n)` (area proportional to collaborator count); the legend's size key repeats the exact radii. Larger circles draw first, so smaller institutions stay visible on top.
 
 Motion across all components is one easing, `cubic-bezier(0.16, 1, 0.3, 1)`, at 120 to 150ms for state changes.

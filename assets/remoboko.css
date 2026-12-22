@@ -91,7 +91,7 @@ svg text { font-family: var(--rb-font); }
 *::-webkit-scrollbar-thumb { background: var(--rb-axis); border-radius: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0s !important; }
 }
 
 /* --- Figure page ------------------------------------------------------------ */
@@ -123,10 +123,13 @@ svg text { font-family: var(--rb-font); }
 .rb-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--rb-space-2) var(--rb-space-5);
 }
-.rb-controls > * { min-width: 0; max-width: 100%; }
+.rb-controls > * { min-width: 0; max-width: 100%; margin-left: auto; }
+.rb-controls > [hidden] { display: none; }
+/* The legend wraps beside the toggle, which drops to its own row only when little space is left. */
+.rb-controls > #legend { flex: 1 1 0; min-width: min(100%, 18rem); margin-left: 0; padding-top: 4px; }
 
 .rb-plot {
   position: relative;
@@ -226,7 +229,6 @@ button.rb-key:hover { color: var(--rb-ink); }
 }
 .rb-seg button:hover { color: var(--rb-ink); background: var(--rb-hover); }
 .rb-seg button[aria-pressed="true"] { background: var(--rb-ink); color: var(--rb-surface); }
-.rb-seg-label { margin-right: var(--rb-space-2); color: var(--rb-ink-3); font-size: var(--rb-fs-label); }
 
 /* --- Tooltip ---------------------------------------------------------------- */
 
@@ -254,12 +256,16 @@ button.rb-key:hover { color: var(--rb-ink); }
 .rb-tooltip-rows .v { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .rb-tooltip-rows .k { color: var(--rb-ink-2); }
 .rb-tooltip-rows .muted { color: var(--rb-ink-3); }
+/* Long name lists use two columns, to fit short embeds. */
+.rb-tooltip--wide { max-width: min(440px, calc(100vw - 16px)); }
+.rb-tooltip--wide ul { columns: 2; column-gap: 20px; }
 .rb-tooltip ul { margin: 4px 0 0; padding-left: 1.1em; }
 .rb-tooltip li { margin: 0; }
 
 /* --- Table view -------------------------------------------------------------- */
 
 .rb-table-wrap { position: absolute; inset: 0; overflow: auto; }
+.rb-plot.has-table { min-height: min(var(--rb-table-height), 360px) !important; }
 .rb-table { border-collapse: collapse; width: 100%; font-size: var(--rb-fs-label); font-variant-numeric: tabular-nums; }
 .rb-table caption { text-align: left; caption-side: top; padding: 0 0 6px; color: var(--rb-ink-3); font-size: var(--rb-fs-small); }
 .rb-table th, .rb-table td { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--rb-grid); text-align: left; vertical-align: top; }
@@ -275,8 +281,6 @@ button.rb-key:hover { color: var(--rb-ink); }
 .rb-cat-label { fill: var(--rb-ink); font-size: var(--rb-fs-label); }
 .rb-value { fill: var(--rb-ink); font-size: var(--rb-fs-small); font-weight: 600; font-variant-numeric: tabular-nums; }
 .rb-value--muted { fill: var(--rb-ink-3); font-weight: 400; }
-.rb-annotation { fill: var(--rb-ink); font-size: var(--rb-fs-small); }
-.rb-annotation-line { stroke: var(--rb-ink-3); stroke-width: 1; }
 .rb-hit { fill: transparent; }
 .rb-hit:hover { fill: var(--rb-hover); }
 .rb-mark { transition: opacity 0.15s var(--rb-ease); }
@@ -306,6 +310,7 @@ button.rb-key:hover { color: var(--rb-ink); }
 .maplibregl-map { font-family: var(--rb-font); }
 .maplibregl-ctrl-group { box-shadow: var(--rb-shadow) !important; border-radius: var(--rb-radius) !important; }
 .maplibregl-ctrl-attrib { font-family: var(--rb-font); font-size: 11px; }
+.maplibregl-popup { z-index: 6; } /* above the floating cards, which short frames leave no room to avoid */
 .maplibregl-popup-content {
   font-family: var(--rb-font);
   font-size: var(--rb-fs-label);
@@ -336,9 +341,9 @@ button.rb-key:hover { color: var(--rb-ink); }
   font-size: var(--rb-fs-label);
   max-width: min(92vw, 360px);
 }
-.rb-card--legend { bottom: 12px; left: 12px; max-height: calc(100% - 24px); overflow: auto; }
+.rb-card--legend { bottom: 12px; left: 12px; max-height: calc(100% - 136px); overflow: auto; } /* clear of the zoom and fullscreen controls */
 .rb-card-toggle { display: none; padding: 2px 0 6px; border: 0; background: none; color: var(--rb-link); font-size: var(--rb-fs-label); cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; }
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 480px) {
   .rb-card-toggle { display: inline-block; }
   .rb-card--legend[data-open="false"] { padding: 6px 12px; }
   .rb-card--legend[data-open="false"] .rb-card-toggle { padding-bottom: 2px; }
@@ -347,7 +352,8 @@ button.rb-key:hover { color: var(--rb-ink); }
 .rb-card--legend h2 { margin: 0 0 6px; font-size: var(--rb-fs-small); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--rb-ink-3); }
 .rb-card--legend h2 + h2, .rb-card--legend .rb-legend + h2, .rb-card--legend .rb-type-key + h2, .rb-card--legend .rb-size-key + h2 { margin-top: 10px; }
 .rb-card--legend .rb-legend { flex-direction: column; gap: 2px; }
-.rb-card--tools { top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; padding: 0; background: none; box-shadow: none; align-items: flex-end; }
+.rb-card--tools { top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; padding: 0; background: none; box-shadow: none; align-items: flex-end; pointer-events: none; } /* the map stays clickable beside the tools */
+.rb-card--tools > * { pointer-events: auto; }
 .rb-card--tools .rb-seg { box-shadow: var(--rb-shadow); }
 .rb-type-key { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; color: var(--rb-ink-2); font-size: var(--rb-fs-label); }
 .rb-type-key li { display: grid; grid-template-columns: 16px 1fr; column-gap: 8px; align-items: center; }
@@ -361,7 +367,7 @@ button.rb-key:hover { color: var(--rb-ink); }
 .rb-pin:hover svg, .rb-pin:focus-visible svg { transform: scale(1.12); }
 .rb-pin svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform 0.15s var(--rb-ease); transform-origin: 50% 100%; }
 .rb-pin .pin-body { fill: var(--pin, var(--rb-ink-3)); }
-.rb-pin .pin-icon { fill: #fff; }
+.rb-pin .pin-icon { fill: var(--pin-ink, #fff); }
 /* Nearby places merged into one count per country; the button itself is positioned by MapLibre. */
 .rb-cluster { border: 0; padding: 0; background: none; cursor: pointer; }
 .rb-cluster-badge { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; background: var(--pin, var(--rb-ink-3)); color: var(--pin-ink, #fff); font-size: var(--rb-fs-label); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; box-shadow: var(--rb-shadow); transition: transform 0.15s var(--rb-ease); }
@@ -396,7 +402,7 @@ button.rb-key:hover { color: var(--rb-ink); }
 
 @media (max-width: 640px) {
   .rb-map-head { padding: 10px 12px 8px; }
-  .rb-card--legend { max-height: 42%; max-width: 60vw; }
+  .rb-card--legend { max-width: 60vw; }
   .rb-search { width: min(60vw, 260px); }
   .rb-map-actions button, .rb-map-link, .rb-map-reset, .rb-card--legend .rb-key, .rb-uni-list button, .rb-search li { min-height: 42px; }
   .rb-cluster { padding: 6px; }
@@ -405,5 +411,3 @@ button.rb-key:hover { color: var(--rb-ink); }
 @media (prefers-reduced-motion: reduce) {
   .rb-pin svg, .rb-logo-image, .rb-cluster-badge { transition: none; }
 }
-
-.rb-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

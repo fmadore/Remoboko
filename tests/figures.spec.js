@@ -72,6 +72,10 @@ test('treemap shows every type and zooms into one', async ({ page }) => {
   await expect(page.locator('#plot svg g.cell').first()).toBeVisible();
   await page.locator('#crumbs button').first().click();
   await expect(page.locator('#plot svg g.cell')).toHaveCount(12);
+  await expect(page.locator('#crumbs')).toBeHidden();
+  // Focus stays off the cells for pointer users, so nothing is dimmed once the pointer leaves.
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#plot svg g.cell.is-dim')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

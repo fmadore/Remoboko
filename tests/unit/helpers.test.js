@@ -108,6 +108,11 @@ test('font embedding keeps one face per file and only the subsets the text uses'
   assert.equal(fontFiles('@font-face { font-family: X; }').length, 0);
 });
 
+test('font files named relative to their stylesheet resolve against it', () => {
+  const [file] = fontFiles("@font-face { font-family: 'Source Sans 3'; font-weight: 200 900; src: url(./latin.woff2) format('woff2'); }", 'https://example.org/assets/vendor/fonts.css');
+  assert.equal(file.url, 'https://example.org/assets/vendor/latin.woff2');
+});
+
 test('SVG export embeds each needed font file once and writes only values a node does not inherit', () => withDOM(`
   <style>.mark{fill:rgb(1,2,3)} .label{font-size:12px}</style>
   <div class="rb-plot"><svg width="120" height="60"><g class="mark"><rect class="bar" width="10" height="10"/><rect class="own" fill="red" width="5" height="5"/></g><text class="label">Lomé</text></svg></div>`, async (window) => {
@@ -117,7 +122,7 @@ test('SVG export embeds each needed font file once and writes only values a node
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     requests.push(String(url));
-    return String(url).includes('fonts.googleapis.com') ? new Response(css) : new Response(new Uint8Array([1, 2, 3]));
+    return String(url).endsWith('/assets/vendor/fonts.css') ? new Response(css) : new Response(new Uint8Array([1, 2, 3]));
   };
   window.HTMLCanvasElement.prototype.getContext = () => ({ measureText: (text) => ({ width: text.length * 7 }) });
   try {
