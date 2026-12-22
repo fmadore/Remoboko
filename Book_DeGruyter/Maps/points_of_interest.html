@@ -5,22 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Points of interest around Abomey-Calavi and Lomé · Remoboko</title>
   <meta name="description" content="33 churches, mosques, schools, universities and campus landmarks around the Université d'Abomey-Calavi and the Université de Lomé.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/maplibre-gl.css">
+  <link rel="preload" href="../../assets/vendor/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/vendor/fonts.css">
+  <link rel="stylesheet" href="../../assets/vendor/maplibre-gl.css">
   <link rel="stylesheet" href="../../assets/remoboko.css">
 </head>
 <body class="rb-map-page">
 <!-- Same figure as UAC_UL_locations_map.html; both URLs are permanent, so both pages share locations-map.js. -->
-<!--
-THESIS: The figure is the page. One question answered in seconds, no chrome, nothing decorative; refuses the dashboard-card arrangement and the Plotly toolbar.
-OWN-WORLD: White ground, Source Sans 3, hairline grid, near-black ink with two greys, one validated categorical palette plus the pinned country trio. Legends are text keys with small swatches; controls are text links and a segmented toggle.
-STORY: A blog reader lands inside an iframe, reads the title strip, finds a place by pin or search, opens its popup, returns to the post.
-FIRST VIEWPORT: The map fills the frame at the extent of the Benin and Togo pins (the two West African context pins, Abidjan and Dakar, are reached by search or panning); title strip across the top, search and basemap switch top-right, country and type key bottom-left, collapsed to a toggle on phones.
-FORM: Plain editorial charts (the canon, Datawrapper as the bar), chosen by the user over the assigned road-map sheet; seed 7067b968.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
--->
 <header class="rb-map-head" id="title-card">
   <h1 class="rb-title">Points of interest around Abomey-Calavi and Lomé</h1>
   <p class="rb-desc" id="map-description">Churches, mosques, schools, universities and campus landmarks from the book.</p>
@@ -31,12 +22,12 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   </div>
   <noscript>JavaScript is required for the interactive figure. <a href="locations.json">Read the source data</a>.</noscript>
 </header>
-<div class="rb-map-body">
+<main class="rb-map-body">
   <div id="map" role="application" aria-label="Interactive map of points of interest around Abomey-Calavi and Lomé"></div>
   <div class="rb-card rb-card--tools" id="tools-card"></div>
   <div id="map-data" class="rb-map-data" role="region" aria-label="Map data" tabindex="0" hidden></div>
   <section class="rb-card rb-card--legend" id="legend-card" aria-label="Legend"></section>
-</div>
+</main>
 <script type="module" src="locations-map.js"></script>
 </body>
 </html>

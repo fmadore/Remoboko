@@ -43,6 +43,40 @@ test('a redraw keeps keyboard focus on the same mark and plays the entrance only
   assert.equal(refreshed, 2);
 }));
 
+test('marks are one tab stop with arrow-key movement, and an unchanged frame is not redrawn', () => withDOM('<div id="plot"></div>', async () => {
+  const plot = document.getElementById('plot');
+  let width = 320;
+  Object.defineProperty(plot, 'clientWidth', { get: () => width });
+  const chart = createChart(d3.select(plot).append('svg'));
+  let draws = 0;
+  chart.start(() => {
+    draws += 1;
+    chart.svg.selectAll('rect').data(['a', 'b', 'c']).join('rect').attr('data-key', (d) => d);
+  });
+  chart.render();
+  const tabStops = () => [...document.querySelectorAll('[tabindex="0"]')].map((node) => node.dataset.key);
+  const press = (key) => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  assert.deepEqual(tabStops(), ['a']);
+  document.querySelector('[data-key="a"]').focus();
+  press('ArrowRight');
+  assert.deepEqual(tabStops(), ['b']);
+  press('End');
+  press('ArrowDown');
+  assert.equal(document.activeElement.dataset.key, 'c', 'the last mark stays put');
+  press('Home');
+  assert.equal(document.activeElement.dataset.key, 'a');
+  press('ArrowRight');
+  chart.render();
+  assert.deepEqual(tabStops(), ['b'], 'a redraw remembers the current mark');
+
+  const before = draws;
+  chart.resized();
+  assert.equal(draws, before);
+  width = 500;
+  chart.resized();
+  assert.equal(draws, before + 1);
+}));
+
 test('export preparation redraws without motion', () => withDOM('<div id="plot"></div>', async () => {
   const plot = document.getElementById('plot');
   Object.defineProperty(plot, 'clientWidth', { value: 320 });

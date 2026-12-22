@@ -5,20 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Publications and activities over time · Remoboko</title>
   <meta name="description" content="Remoboko's 181 publications and activities by type, per quarter or per year, 2018 to 2025.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../assets/vendor/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/vendor/fonts.css">
   <link rel="stylesheet" href="../assets/remoboko.css">
 </head>
 <body>
-<!--
-THESIS: The figure is the page. One question answered in seconds, no chrome, nothing decorative; refuses the dashboard-card arrangement and the Plotly toolbar.
-OWN-WORLD: White ground, Source Sans 3, hairline grid, near-black ink with two greys, one validated categorical palette plus the pinned country trio. Legends are text keys with small swatches; controls are text links and a segmented toggle.
-STORY: A blog reader lands inside an iframe, reads title and description, scans the marks, hovers for detail, opens the table or downloads, returns to the post.
-FIRST VIEWPORT: Title top-left, description under it, legend and granularity toggle on one row, the stacked columns filling the remaining height, source line and actions in a hairline-topped footer.
-FORM: Plain editorial charts (the canon, Datawrapper as the bar), chosen by the user over the assigned road-map sheet; seed 7067b968.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
--->
+<main>
 <figure class="rb-figure">
   <figcaption class="rb-head">
     <h1 class="rb-title">Publications and activities over time</h1>
@@ -26,7 +18,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
   </figcaption>
   <div class="rb-controls">
     <div id="legend"></div>
-    <div id="granularity" style="margin-left:auto"></div>
+    <div id="granularity"></div>
   </div>
   <div class="rb-plot" id="plot"></div>
   <footer class="rb-foot">
@@ -34,6 +26,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
     <div class="rb-actions" id="actions"></div>
   </footer>
 </figure>
+</main>
 <script type="module" src="activities_type_over_time.js"></script>
 </body>
 </html>

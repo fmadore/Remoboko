@@ -1,13 +1,20 @@
 // Both permanent points-of-interest URLs share this figure.
 import { COUNTRY_COLORS, OTHER_COLOR, loadJSON, el, iconSvg, renderLegend, makeCollapsible, buildTable } from '../../assets/remoboko.js';
-import { createMapView, readPointFeatures, overlappingGroups } from '../../assets/maps.js';
+import { createMapView, readPointFeatures, overlappingGroups, showDataFailure } from '../../assets/maps.js';
 import { readableInk } from '../../assets/data.js';
+import { createSearch } from '../../assets/search.js';
 
 const TYPE_LABELS = {
   mosque: 'Mosque', church: 'Church or parish', school: 'School or lycée',
   university: 'University or institute', landmark: 'Campus landmark',
 };
-const normalise = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const SHORT_TYPES = { mosque: 'Mosque', church: 'Church', school: 'School', university: 'University', landmark: 'Landmark' };
+// Words that find a type in the search box, in English and French.
+const TYPE_KEYWORDS = {
+  mosque: 'mosque mosquée muslim islam', church: 'church parish chaplaincy église paroisse catholic christian',
+  school: 'school lycée college collège école', university: 'university université institute institut',
+  landmark: 'landmark campus lieu',
+};
 const SEPARATE_ZOOM = 16; // at this zoom every place keeps its own pin
 
 async function main() {
@@ -16,10 +23,7 @@ async function main() {
   try {
     ({ points: features, skipped } = readPointFeatures(await loadJSON('locations.json'), { types: TYPE_LABELS }));
   } catch {
-    const view = createMapView();
-    view.setData(el('p', {}, 'The location records could not be read. Reload the page to try again.'),
-      el('a', { href: 'locations.json' }, 'Read the source data'));
-    view.fail('The location data could not be loaded.');
+    showDataFailure({ records: 'location', href: 'locations.json' });
     return;
   }
   const view = createMapView({ featureCount: features.length });
@@ -104,8 +108,7 @@ async function main() {
       countryButtons.get(feature.country)?.setAttribute('aria-pressed', 'true');
     }
     updatePins();
-    input.value = feature.name;
-    closeResults();
+    search.setValue(feature.name);
     for (const { marker } of markers.values()) marker.getPopup().remove();
     view.navigate(feature, { zoom: Math.max(view.map.getZoom(), 14), onArrival: () => {
       if (visibleCountries.has(feature.country) && !entry.marker.getPopup().isOpen()) entry.marker.togglePopup();
@@ -123,68 +126,20 @@ async function main() {
   ], features, 'All points of interest, including places outside the initial map view.'));
   if (!features.length) { view.empty('No locations are available.'); return; }
 
-  const input = el('input', {
-    type: 'search', placeholder: 'Search locations…', 'aria-label': 'Search locations', autocomplete: 'off',
-    role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'search-results', 'aria-autocomplete': 'list', disabled: true,
+  const search = createSearch({
+    entries: features.map((feature) => ({
+      item: feature, id: feature.id, name: feature.name, detail: `${SHORT_TYPES[feature.type]} · ${feature.country}`,
+      keywords: `${feature.country} ${TYPE_KEYWORDS[feature.type]}`,
+    })),
+    label: 'Search locations', emptyMessage: 'No location matches', onSelect: select,
   });
-  const results = el('ul', { id: 'search-results', role: 'listbox', hidden: true });
-  const search = el('div', { class: 'rb-search' }, iconSvg('search'), input, results);
-  toolsCard.append(search);
-  const searchable = features.map((feature) => ({ feature, name: normalise(feature.name) }));
-  let active = -1;
-  let matches = [];
-  function updateActive() {
-    [...results.children].forEach((option, index) => option.setAttribute('aria-selected', String(index === active)));
-    const selected = matches[active] && results.children[active];
-    if (selected) {
-      input.setAttribute('aria-activedescendant', selected.id);
-      selected.scrollIntoView({ block: 'nearest' });
-    } else input.removeAttribute('aria-activedescendant');
-  }
-  function closeResults() {
-    results.hidden = true;
-    input.setAttribute('aria-expanded', 'false');
-    input.removeAttribute('aria-activedescendant');
-    active = -1;
-  }
-  function renderResults() {
-    results.replaceChildren(...(matches.length ? matches.map((feature) => {
-      const option = el('li', { role: 'option', id: `opt-${feature.id}`, 'aria-selected': 'false' },
-        el('span', {}, feature.name), el('span', { class: 'muted' }, feature.country));
-      // Keep focus in the combobox until selection; also support synthetic click.
-      option.addEventListener('pointerdown', (event) => event.preventDefault());
-      option.addEventListener('click', () => select(feature));
-      return option;
-    }) : [el('li', { class: 'rb-search-empty', role: 'option', 'aria-disabled': 'true' }, 'No location matches')]));
-    results.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-    updateActive();
-  }
-  input.addEventListener('input', () => {
-    const query = normalise(input.value.trim());
-    if (query.length < 2) { closeResults(); return; }
-    matches = searchable.filter((entry) => entry.name.includes(query)).map((entry) => entry.feature).slice(0, 12);
-    active = matches.length ? 0 : -1;
-    renderResults();
-  });
-  input.addEventListener('keydown', (event) => {
-    if (results.hidden) return;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (matches.length) active = Math.max(0, Math.min(matches.length - 1, active + (event.key === 'ArrowDown' ? 1 : -1)));
-      updateActive();
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      if (matches[active]) select(matches[active]);
-    } else if (event.key === 'Escape') { event.preventDefault(); closeResults(); }
-  });
-  input.addEventListener('blur', closeResults);
+  toolsCard.append(search.element);
 
   const map = await view.init({ center: [1.9, 6.5], zoom: 7.6, minZoom: 0, maxZoom: 19 });
   if (!map) return;
   for (const feature of features) {
     const element = pinElement(feature);
-    const popup = new view.lib.Popup({ offset: [0, -34], maxWidth: '280px', closeButton: true })
+    const popup = new view.lib.Popup({ offset: [0, -34], maxWidth: 'min(280px, 62vw)', closeButton: true })
       .setDOMContent(el('div', { class: 'rb-popup' },
         el('p', { class: 'rb-popup-title' }, feature.name),
         el('p', { class: 'rb-popup-sub' }, `${TYPE_LABELS[feature.type]} · ${feature.country}`),
@@ -197,10 +152,11 @@ async function main() {
   }
   map.on('moveend', updatePins);
   map.on('resize', updatePins);
-  input.disabled = false;
+  search.enable();
   const local = features.filter((feature) => ['Benin', 'Togo'].includes(feature.country));
   const reset = () => {
     selectedId = null;
+    search.setValue('');
     for (const { marker } of markers.values()) marker.getPopup().remove();
     view.fitPoints(local.length ? local : features, { maxZoom: 10 });
     updatePins();
@@ -210,8 +166,9 @@ async function main() {
 }
 
 function pinElement(feature) {
+  const color = COUNTRY_COLORS[feature.country] || OTHER_COLOR;
   const wrap = el('button', {
-    type: 'button', class: 'rb-pin', dataset: { id: feature.id }, style: { '--pin': COUNTRY_COLORS[feature.country] || OTHER_COLOR },
+    type: 'button', class: 'rb-pin', dataset: { id: feature.id }, style: { '--pin': color, '--pin-ink': readableInk(color) },
     'aria-label': `${feature.name}, ${TYPE_LABELS[feature.type]}, ${feature.country}`, title: feature.name,
   });
   const ns = 'http://www.w3.org/2000/svg';

@@ -18,7 +18,8 @@ and `*.js`, `index.html`), and the Playwright tests in `tests/`.
 - `Book_DeGruyter/Maps/universities.json`
 - `Book_DeGruyter/Timeline/data.json`
 - `Final report/Data/Collaborators_data.json`
-- `Final report/Data/Publications_and_activities_data.json`
+- `Final report/Data/Publications_and_activities_data.json` and the
+  `_summary.json` generated from it
 - The generated outputs: the `.png` and `.svg` timelines, charts and word
   clouds, and the images the interactive pages export.
 
@@ -34,9 +35,11 @@ Attribution should cite the repository (see `CITATION.cff`) or the monograph,
 - The map-pin and control icons embedded in `assets/remoboko.js` are from
   [Font Awesome Free 6.7.2](https://fontawesome.com/license/free)
   (icons: CC BY 4.0).
-- The interactive pages load [D3](https://d3js.org/) (ISC) and
-  [MapLibre GL JS](https://maplibre.org/) (BSD-3-Clause) from a CDN at run
-  time, and basemaps from [OpenFreeMap](https://openfreemap.org/)
+- `assets/vendor/` — copies of [D3](https://d3js.org/) (ISC),
+  [MapLibre GL JS](https://maplibre.org/) (BSD-3-Clause) and
+  [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font
+  License 1.1), each with its licence text beside it.
+- The maps load basemaps at run time from [OpenFreeMap](https://openfreemap.org/)
   (© OpenMapTiles, data © OpenStreetMap contributors, ODbL).
 
 ## Public domain

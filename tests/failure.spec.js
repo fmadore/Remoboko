@@ -11,7 +11,7 @@ test.describe('chart data failures', () => {
   });
 
   test('empty activity data does not create a misleading chart', async ({ page }) => {
-    await page.route('**/Data/Publications_and_activities_data.json', (route) => route.fulfill({ json: { rows: [] } }));
+    await page.route('**/Data/Publications_and_activities_summary.json', (route) => route.fulfill({ json: { rows: [] } }));
     await page.goto(PAGES.overTime);
     await expect(page.locator('#plot')).toContainText(/no|empty/i);
     await expect(page.locator('#plot rect.rb-mark')).toHaveCount(0);

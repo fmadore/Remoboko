@@ -86,6 +86,15 @@ test('only same-country pins that would cover each other merge, and a selected p
   assert.deepEqual(overlappingGroups(points.slice(3)), [], 'one pin per country never forms a group');
 });
 
+test('a badge takes in a pin or another badge it would cover', () => {
+  const pin = (id, x, y) => ({ id, country: 'Togo', x, y });
+  // The third pin clears both others, but not the badge that replaces them.
+  assert.deepEqual(overlappingGroups([pin('a', 100, 100), pin('b', 100, 104), pin('c', 122, 116)]).map((group) => group.ids), [['a', 'b', 'c']]);
+  const [first, second] = overlappingGroups([pin('a', 100, 100), pin('b', 102, 100), pin('c', 160, 100), pin('d', 162, 100)]);
+  assert.deepEqual([first.ids, second.ids], [['a', 'b'], ['c', 'd']]);
+  assert.deepEqual(overlappingGroups([pin('a', 100, 100), pin('b', 100, 140)]), [], 'pins one above the other stay separate');
+});
+
 test('navigation registers synchronous reduced-motion arrivals and cancels superseded callbacks', () => {
   const dom = new JSDOM('<div id="map"></div><div id="map-data" hidden></div><button id="map-data-toggle"></button><p id="map-status"></p><button id="map-retry" hidden></button><div id="tools-card"></div>');
   const keys = ['window', 'document', 'Node'];

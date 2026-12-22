@@ -18,16 +18,17 @@ This is a static research publication: hand-written HTML/JavaScript on GitHub Pa
 # Local interactive figures
 python scripts/serve.py --port 8765   # or any static server
 
-# Node >=22.22.2; pinned local libraries support network-independent browser tests
+# Node >=22.22.2
 npm ci
 npm run check
 npx playwright install chromium firefox webkit
 npm test
+npm run vendor   # after changing the D3, MapLibre or font version
 
 # Python >=3.12, in a virtual environment
 python -m pip install -r requirements-dev.txt -c constraints-core.txt
 ruff check .
-python scripts/validate_data.py
+python scripts/validate_data.py   # add --write-summary after editing the output records
 python -m unittest discover -s tests/python -v
 
 # Generate outside the checkout when checking changes
@@ -38,20 +39,21 @@ python .github/assets/social_preview.py --output-dir /tmp/remoboko-figures
 
 Inspect generated figures before updating committed PNG/SVG artifacts. Python imports must not download resources, load NLP models, change Matplotlib backends, or write outputs. Print generators default to headless operation; timeline/gender accept `--show`. Preserve monochrome book styling and optional licensed De Gruyter fonts with a DejaVu fallback.
 
-CI validates data, lints Python/JavaScript, runs unit and browser tests, and generates print figures outside the checkout. It retains figures and browser reports/traces. Dependencies and Actions receive Dependabot updates; Actions are SHA-pinned. Browser tests substitute pinned local libraries and a blank style, so they do not depend on external map/CDN uptime.
+CI validates data, lints Python/JavaScript, runs unit and browser tests, and generates print figures outside the checkout. It retains figures and browser reports/traces. Dependencies and Actions receive Dependabot updates; Actions are SHA-pinned. Browser tests substitute a blank map style, so they do not depend on external uptime; `.github/workflows/services.yml` checks the basemaps and published pages weekly with `scripts/check_services.py`.
 
 ## Shared architecture
 
 - `assets/tokens.js`: country/categorical palettes, basemap URLs and source attribution.
 - `assets/data.js`: pure strict-date parsing, record normalization, aggregation, full time intervals, colour contrast.
 - `assets/remoboko.js`: data loading, DOM controls, keyboard tooltips, legends, tables, responsive sizing, query-state helpers and actions.
-- `assets/chart.js`: D3 chart lifecycle (resize, font-load and export redraws, entrance motion, focus kept by `data-key`), tooltip binding and bar paths. It takes the page's D3 selection, so it runs in Node tests.
+- `assets/chart.js`: D3 chart lifecycle (resize, font-load and export redraws, entrance motion, one tab stop with arrow keys over `[data-key]` marks, focus kept across redraws), tooltip binding and bar paths. It takes the page's D3 selection, so it runs in Node tests.
 - `assets/export.js`: independent publication exports, SVG style/font embedding and metadata wrapping.
 - `assets/maps.js`: stable map identities, validated location/institution preparation, accessible data fallback and map lifecycle.
-- `assets/d3.js`: single pinned D3 CDN module; synchronize versions with `package.json`.
+- `assets/search.js`: pure place matching and the search combobox.
+- `assets/vendor/`: D3, MapLibre and Source Sans 3 copied from npm by `scripts/vendor.mjs`. Never edit them; do not load libraries or fonts from another site. `assets/d3.js` re-exports D3.
 - `assets/remoboko.css`: tokens, chart/map layouts, keyboard focus and table styles.
 - `viz_common.py`: dependency-free Python JSON/date loading, gender normalization and matching print identities.
-- `scripts/validate_data.py` and `schemas/`: executable contracts for all six research/geometry JSON files.
+- `scripts/validate_data.py` and `schemas/`: executable contracts for all six research/geometry JSON files. The output charts load `Publications_and_activities_summary.json`, generated from the full records; never edit it by hand.
 
 Use the relevant small module rather than adding unrelated code to `remoboko.js`. Browser pure data functions are tested with Node; DOM behavior with jsdom/Playwright. Tests should check real values, state transitions and exports, including empty/malformed records and short iframes.
 
@@ -60,14 +62,15 @@ Use the relevant small module rather than adding unrelated code to `remoboko.js`
 - Country identity: Benin `#3388ff`, Togo `#2ecc71`, West Africa `#e67e22`, mirrored in Python and CSS.
 - Fixed categorical palette; the seven largest named output types plus a grey remainder. Keep meaning stable when filtering.
 - Every chart value is available without hovering. Use keyboard-accessible marks/controls and a table; do not put focusable descendants under `aria-hidden`.
-- PNG/SVG exports and CSV describe the current view, including visible series, timeline theme or treemap drilldown. Use readable fallback fonts if external fonts fail.
+- PNG/SVG exports and CSV describe the current view, including visible series, timeline theme or treemap drilldown. Use readable fallback fonts if the web font fails.
 - Timeline theme, activity period/hidden series and treemap path persist in query parameters. Ignore invalid optional state safely; preserve existing permanent pathnames.
 - Complete time periods include zero-output intervals; parse dates strictly in UTC.
 - Missing gender is `unknown`, kept in totals, without inference. Python and browser use women blue, men orange and other/unknown grey.
 - Maps provide a readable table before importing the map library, with retry/status for failures. Keep location search keyboard-operable and marker controls semantic.
 - OpenFreeMap vector styles (Detailed/Light/Dark), no API key. Do not return to keyed CARTO raster tiles. MapLibre 6 uses named ESM exports.
 - Fit markers with padding for floating controls; do not change the book map's initial Benin/Togo focus to the entire regional dataset.
-- Pages embed at arbitrary iframe sizes. Measure the available figure content area rather than recursing on a plot's own expanding height.
+- MapLibre drops text feature ids: circle layers need `promoteId` for hover and clicks.
+- Pages embed at arbitrary iframe sizes; 700 × 450 is tested for covered, clipped and overlapping elements. Measure the available figure content area rather than recursing on a plot's own expanding height.
 - Put data text into `textContent`; validate URLs before building links.
 
 ## Data and research scope

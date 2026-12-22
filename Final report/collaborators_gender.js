@@ -82,7 +82,7 @@ function draw() {
     .attr('class', 'rb-hit')
     .attr('x', (d) => x(d.x0)).attr('width', (d) => x(d.x1) - x(d.x0))
     .attr('y', 0).attr('height', height)
-    .attr('tabindex', 0).attr('role', 'img').attr('data-key', (d) => d.id)
+    .attr('role', 'img').attr('data-key', (d) => d.id)
     .attr('aria-label', (d) => `${d.label}: ${d.count} collaborators, ${formatPct(d.share)}`);
   bindTooltip(hits, tooltip, {
     content: (d) => ({ title: d.label, rows: [

@@ -1,41 +1,14 @@
 import { test as base, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import * as d3 from 'd3';
 
-const root = new URL('../../', import.meta.url);
-const manifest = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
-const d3Version = manifest.devDependencies.d3;
-const mapVersion = manifest.devDependencies['maplibre-gl'];
-const d3Names = Object.keys(d3);
-const d3Bundle = await readFile(new URL('node_modules/d3/dist/d3.min.js', root), 'utf8');
-// D3 exports names such as "window". Aliases keep those declarations from
-// shadowing browser globals used while the UMD bundle initializes.
-const bindings = d3Names.map((name) => `${name}: d3_${name}`).join(',');
-const exports = d3Names.map((name) => `d3_${name} as ${name}`).join(',');
-const d3Module = `${d3Bundle}\nconst {${bindings}} = globalThis.d3;\nexport {${exports}};`;
-
-// Keep the actual libraries and WebGL renderer. Only external delivery and map
+// The pages, libraries and fonts are all served from this repository. Only map
 // tiles are replaced, so source/layer and export bugs still fail these tests.
 export const test = base.extend({
   allowAppErrors: [false, { option: true }],
-  deterministicNetwork: [async ({ context, baseURL }, use) => {
+  deterministicNetwork: [async ({ context }, use) => {
     const unexpected = [];
     await context.route('https://**/*', async (route) => {
       const url = new URL(route.request().url());
-      if (url.hostname === 'cdn.jsdelivr.net' && url.pathname === `/npm/d3@${d3Version}/+esm`) {
-        return route.fulfill({ contentType: 'text/javascript', body: d3Module });
-      }
-      if (url.hostname === 'cdn.jsdelivr.net' && url.pathname === `/npm/maplibre-gl@${mapVersion}/+esm`) {
-        const local = new URL('node_modules/maplibre-gl/dist/maplibre-gl.mjs', baseURL).href;
-        return route.fulfill({ contentType: 'text/javascript', body: `export * from ${JSON.stringify(local)};` });
-      }
-      if (url.hostname === 'cdn.jsdelivr.net' && url.pathname === `/npm/maplibre-gl@${mapVersion}/dist/maplibre-gl.css`) {
-        return route.fulfill({
-          contentType: 'text/css',
-          path: fileURLToPath(new URL('node_modules/maplibre-gl/dist/maplibre-gl.css', root)),
-        });
-      }
       if (url.hostname === 'tiles.openfreemap.org' && url.pathname.startsWith('/styles/')) {
         return route.fulfill({ json: {
           version: 8,
@@ -43,9 +16,6 @@ export const test = base.extend({
           sources: {},
           layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#f6f7f8' } }],
         } });
-      }
-      if (url.hostname === 'fonts.googleapis.com') {
-        return route.fulfill({ contentType: 'text/css', body: '' });
       }
       unexpected.push(url.href);
       return route.abort('blockedbyclient');

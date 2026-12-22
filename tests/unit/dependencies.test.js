@@ -1,22 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { vendorFiles } from '../../scripts/vendor.mjs';
 
 const root = new URL('../../', import.meta.url);
-const manifest = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 
-test('browser and test copies of runtime dependencies have the same exact versions', async () => {
-  const d3 = await readFile(new URL('assets/d3.js', root), 'utf8');
-  assert.ok(d3.includes(`d3@${manifest.devDependencies.d3}/+esm`));
-  const maps = await readFile(new URL('assets/maps.js', root), 'utf8');
-  assert.ok(maps.includes(`maplibre-gl@${manifest.devDependencies['maplibre-gl']}/+esm`));
-  for (const path of [
-    'Book_DeGruyter/Maps/UAC_UL_locations_map.html',
-    'Book_DeGruyter/Maps/points_of_interest.html',
-    'Book_DeGruyter/Maps/universities_map.html',
-    'Final report/collaborators_map.html',
-  ]) {
-    const html = await readFile(new URL(path, root), 'utf8');
-    assert.ok(html.includes(`maplibre-gl@${manifest.devDependencies['maplibre-gl']}/dist/maplibre-gl.css`), path);
+test('published libraries and fonts match the installed versions', async () => {
+  const expected = await vendorFiles();
+  const target = new URL('assets/vendor/', root);
+  assert.deepEqual((await readdir(target)).sort(), [...expected.keys()].sort());
+  for (const [name, bytes] of expected) {
+    assert.ok(bytes.equals(await readFile(new URL(name, target))), `${name} is out of date: run "npm run vendor"`);
+  }
+});
+
+test('pages load no script, stylesheet or font from another site', async () => {
+  const pages = (await readdir(root, { recursive: true })).filter((path) => path.endsWith('.html') && !/node_modules|playwright-report|test-results/.test(path));
+  assert.equal(pages.length, 10);
+  for (const path of pages) {
+    const html = await readFile(new URL(encodeURI(path), root), 'utf8');
+    assert.doesNotMatch(html, /<(?:link|script)\b[^>]*(?:href|src)="https?:/, path);
+    assert.match(html, /<main[\s>]/, `${path} has a main landmark`);
   }
 });

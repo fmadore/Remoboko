@@ -1,5 +1,5 @@
 // Shared map lifecycle and data checks. Data views do not depend on WebGL or
-// the map CDN; MapLibre is loaded only after a readable table is available.
+// the map library; MapLibre is loaded only after a readable table is available.
 import { BASEMAPS, SOURCE_LINE, el, renderSegmented, cardPadding, prefersReducedMotion } from './remoboko.js';
 
 export const stableId = (...parts) => `map-${encodeURIComponent(JSON.stringify(parts.map((part) => String(part).trim().normalize('NFC'))))}`;
@@ -79,27 +79,45 @@ export function groupCollaborators(data) {
   return { places, unmapped, total: data.length };
 }
 
+/** Screen box of a teardrop pin (tip at its point) or of a round count badge (centred on it). */
+const markerBox = ({ x, y, members }) => (members.length > 1
+  ? { left: x - 15, right: x + 15, top: y - 15, bottom: y + 15 }
+  : { left: x - 12, right: x + 12, top: y - 33, bottom: y });
+const covers = (a, b, tolerance = 3) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > tolerance
+  && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > tolerance;
+
 /**
- * Group same-country pins that would cover each other on screen. Points are
- * {id, country, x, y} in pixels; `keep` (a selected place) always stays a pin.
+ * Group same-country pins that would cover each other on screen, then any pin
+ * or badge a new badge would cover. Points are {id, country, x, y} in pixels;
+ * `keep` (a selected place) always stays a pin.
  */
-export function overlappingGroups(points, { width = 20, height = 26, keep = null } = {}) {
-  const pending = new Set(points.filter((point) => point.id !== keep));
-  const groups = [];
-  for (const seed of points) {
-    if (!pending.has(seed)) continue;
-    const members = [...pending].filter((point) => point.country === seed.country
-      && Math.abs(point.x - seed.x) < width && Math.abs(point.y - seed.y) < height);
-    if (members.length < 2) continue;
-    for (const member of members) pending.delete(member);
-    groups.push({ country: seed.country, ids: members.map((member) => member.id) });
+export function overlappingGroups(points, { keep = null } = {}) {
+  const markers = points.filter((point) => point.id !== keep).map((point) => ({ country: point.country, x: point.x, y: point.y, members: [point] }));
+  for (let i = 0; i < markers.length; i += 1) {
+    const other = markers.findIndex((marker, j) => j > i && marker.country === markers[i].country
+      && covers(markerBox(marker), markerBox(markers[i])));
+    if (other === -1) continue;
+    const members = markers[i].members.concat(markers[other].members);
+    const mean = (axis) => members.reduce((sum, point) => sum + point[axis], 0) / members.length;
+    markers[i] = { country: markers[i].country, x: mean('x'), y: mean('y'), members };
+    markers.splice(other, 1);
+    i = -1; // The badge has moved: compare every marker again.
   }
-  return groups;
+  return markers.filter(({ members }) => members.length > 1)
+    .map(({ country, members }) => ({ country, ids: members.map((point) => point.id) }));
 }
 
 export function profileList(people) {
   return el('ul', { class: 'rb-people-list' }, people.map((person) => el('li', {},
     person.url ? el('a', { href: person.url, target: '_blank', rel: 'noopener noreferrer' }, person.name) : person.name)));
+}
+
+/** Records that cannot be read: explain it and link to the file instead of leaving a blank map. */
+export function showDataFailure({ records, href, style }) {
+  const view = createMapView({ style });
+  view.setData(el('p', {}, `The ${records} records could not be read. Reload the page to try again.`),
+    el('a', { href }, 'Read the source data'));
+  view.fail(`The ${records} data could not be loaded.`);
 }
 
 /** Controls and status shared by all maps; tables are available before init(). */
@@ -191,7 +209,7 @@ export function createMapView({ style = 'detailed', featureCount = 0, headcount 
     };
     watchLoading();
     try {
-      const lib = await import('https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/+esm');
+      const lib = await import('./vendor/maplibre-gl.mjs');
       view.lib = lib;
       const map = new lib.Map({
         container, style: BASEMAPS[style].style, attributionControl: false,

@@ -26,7 +26,7 @@ let granularity = query.get('period') === 'year' ? 'year' : 'quarter';
 const hidden = new Set();
 
 try {
-  const normalized = normalizePublications(await loadJSON('Data/Publications_and_activities_data.json'));
+  const normalized = normalizePublications(await loadJSON('Data/Publications_and_activities_summary.json'));
   records = normalized.records;
   if (!records.length) throw new Error('No valid dated outputs are available.');
   series = outputSeries(records, CATEGORICAL, OTHER_COLOR);
@@ -37,7 +37,7 @@ try {
   } catch { /* Ignore malformed optional view state. */ }
   const [minDate, maxDate] = d3.extent(records, (d) => d.date);
   desc.textContent = `Remoboko's ${formatCount(records.length)} outputs by type, ${minDate.getUTCFullYear()}–${maxDate.getUTCFullYear()}. `
-    + `${series[0].label}: ${formatCount(series[0].count)} outputs.`;
+    + `${series[0].label}s lead with ${formatCount(series[0].count)}.`;
   if (normalized.issues.length) notes.textContent += ` ${normalized.issues.length} records with a missing type or invalid date are excluded.`;
   const other = series.find((s) => s.id === 'other');
   if (other) notes.textContent += ` "Other" groups ${other.detail}.`;
@@ -133,18 +133,23 @@ function draw() {
   const labels = granularity === 'year'
     ? periods.map((p) => ({ year: p, centre: x(p) + x.bandwidth() / 2 }))
     : years.map((d) => ({ year: d.year, centre: (d.start + d.end) / 2 }));
-  const crowded = granularity === 'quarter' && x.step() * 4 < 34;
-  xAxis.selectAll('text').data(labels.filter((d, i) => !crowded || i % 2 === 0)).join('text')
+  // Where two full years would touch (2025 has a single quarter), later years shorten: 2018, ’19, ’20…
+  const yearW = measureText(svg, '2018', 'rb-axis') + 6;
+  const crowded = labels.some((d, i) => i > 0 && d.centre - labels[i - 1].centre < yearW);
+  xAxis.selectAll('text').data(labels).join('text')
     .attr('x', (d) => d.centre).attr('y', 18).attr('text-anchor', 'middle')
-    .text((d) => d.year);
+    .text((d, i) => (crowded && i > 0 ? `’${d.year.slice(2)}` : d.year));
 
   // Hit bands: full-height, wider than the bar
   const bands = g.append('g').selectAll('rect').data(table).join('rect')
     .attr('class', 'rb-hit')
     .attr('x', (d) => x(d.period) - x.step() * 0.1).attr('width', x.step())
     .attr('y', 0).attr('height', innerH)
-    .attr('tabindex', 0).attr('role', 'img').attr('data-key', (d) => d.period)
-    .attr('aria-label', (d) => `${d.period}: ${d.total} ${d.total === 1 ? 'output' : 'outputs'}`);
+    .attr('role', 'img').attr('data-key', (d) => d.period)
+    .attr('aria-label', (d) => {
+      const parts = visible.filter((s) => d[s.id] > 0).map((s) => `${s.label} ${d[s.id]}`);
+      return `${d.period.replace('-', ' ')}: ${d.total} ${d.total === 1 ? 'output' : 'outputs'}${parts.length ? ` (${parts.join(', ')})` : ''}`;
+    });
 
   const colorOf = new Map(series.map((s) => [s.id, s.color]));
   const layers = g.append('g').attr('pointer-events', 'none').selectAll('g').data(stack).join('g').attr('fill', (d) => colorOf.get(d.key));

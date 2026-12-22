@@ -48,7 +48,7 @@ for (const [name, url, textSelector, markSelector] of CHARTS) {
         markFill: effective(mark, 'fill'),
         text: doc.documentElement.textContent,
         hitAreas: doc.querySelectorAll('.rb-hit').length,
-        bytes: xml.length,
+        fonts: doc.querySelector('style')?.textContent.match(/url\(data:font\/woff2;base64,[^)]{1000,}\)/g)?.length ?? 0,
       };
     }, { xml: svgFile.bytes.toString('utf8'), textSelector, markSelector });
     expect(exported.parseError).toBe(false);
@@ -59,6 +59,7 @@ for (const [name, url, textSelector, markSelector] of CHARTS) {
     expect(exported.markFill).toBe(expectedStyles.markFill);
     expect(exported.hitAreas).toBe(0);
     expect(exported.text).toContain('Remoboko');
+    expect(exported.fonts, 'embedded font files').toBe(1);
 
     const png = await download(page, 'Download PNG');
     expect(png.filename).toMatch(/\.png$/);

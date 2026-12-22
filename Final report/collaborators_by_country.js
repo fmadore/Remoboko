@@ -63,7 +63,7 @@ function draw() {
   // Row-wide hit targets (bigger than the mark)
   const row = svg.append('g').attr('class', 'rows').selectAll('g').data(rows).join('g')
     .attr('transform', (d) => `translate(0,${y(d.country)})`);
-  const hit = row.append('rect').attr('class', 'rb-hit').attr('width', width).attr('height', rowH).attr('tabindex', 0)
+  const hit = row.append('rect').attr('class', 'rb-hit').attr('width', width).attr('height', rowH)
     .attr('data-key', (d) => d.country)
     .attr('role', 'img').attr('aria-label', (d) => `${d.country}: ${d.count} ${d.count === 1 ? 'collaborator' : 'collaborators'}`);
 
