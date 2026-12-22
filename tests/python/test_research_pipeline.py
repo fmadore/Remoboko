@@ -2,6 +2,7 @@
 
 from datetime import date
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -24,6 +25,7 @@ timeline = module_from_path('timeline', 'Book_DeGruyter/Timeline/timeline.py')
 clouds = module_from_path('clouds', 'Final report/word_clouds.py')
 gender_chart = module_from_path('gender_chart', 'Final report/collaborators_gender.py')
 validator = module_from_path('validator', 'scripts/validate_data.py')
+services = module_from_path('services', 'scripts/check_services.py')
 
 
 class DataContractTests(unittest.TestCase):
@@ -63,6 +65,30 @@ class DataContractTests(unittest.TestCase):
         data['features'][0]['properties']['logo'] = '../../../README.md'
         self.assertTrue(any('unsafe logo' in error for error in validator.validate_semantics(relative, data, ROOT)))
 
+    def test_one_institution_cannot_have_two_positions(self):
+        row = load_json(ROOT / 'Final report/Data/Collaborators_data.json')[0]
+        moved = {**row, 'Collaborator': 'Someone else', 'Affiliation': f" {row['Affiliation']} ", 'Coordinate location': '1,1'}
+        errors = list(validator.validate_semantics('Collaborators_data.json', [row, moved], ROOT))
+        self.assertTrue(any('other coordinates' in error for error in errors), errors)
+        same = {**row, 'Collaborator': 'Someone else'}
+        self.assertEqual(list(validator.validate_semantics('Collaborators_data.json', [row, same], ROOT)), [])
+
+    def test_chart_summary_has_only_the_chart_fields_and_must_be_current(self):
+        data = load_json(ROOT / validator.OUTPUTS)
+        summary = json.loads(validator.summary_text(data))
+        self.assertEqual(len(summary['rows']), len(data['rows']))
+        self.assertEqual({tuple(row) for row in summary['rows']}, {('Type', 'Language', 'Date')})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in [*validator.DATA_SCHEMAS, validator.OUTPUT_SUMMARY]:
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative).write_bytes((ROOT / relative).read_bytes())
+            data['rows'][0]['Date'] = '2020-01-01'
+            (root / validator.OUTPUTS).write_text(json.dumps(data), encoding='utf-8')
+            self.assertTrue(any('out of date' in error for error in validator.validate_repository(root)))
+            validator.main(['--root', str(root), '--write-summary'])
+            self.assertFalse(any('out of date' in error for error in validator.validate_repository(root)))
+
     def test_duplicate_json_keys_and_nan_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'bad.json'
@@ -74,6 +100,24 @@ class DataContractTests(unittest.TestCase):
     def test_unrecognized_schema_keyword_does_not_silently_pass(self):
         with self.assertRaises(ValueError):
             list(validator.validate_schema([], {'uniqueItems': True}))
+
+
+class ServiceCheckTests(unittest.TestCase):
+    def test_reads_the_configured_basemaps_and_every_figure(self):
+        self.assertEqual(len(services.style_urls()), 3)
+        self.assertEqual(len(set(services.published_pages('https://example.org/'))), 10)
+
+    def test_reports_a_style_whose_parts_do_not_respond(self):
+        style = {'layers': [{'layout': {'text-font': ['Noto Sans']}}], 'sources': {'map': {'url': 'https://example.org/tiles'}},
+                 'sprite': 'https://example.org/sprite', 'glyphs': 'https://example.org/{fontstack}/{range}.pbf'}
+        requested = []
+        self.assertEqual(list(services.style_problems(style, get=requested.append)), [])
+        self.assertEqual(requested, ['https://example.org/tiles', 'https://example.org/sprite.json', 'https://example.org/Noto%20Sans/0-255.pbf'])
+
+        def unavailable(url):
+            raise OSError('unavailable')
+        self.assertEqual(len(list(services.style_problems(style, get=unavailable))), 3)
+        self.assertEqual(list(services.style_problems({})), ['has no layers'])
 
 
 class FigureDataTests(unittest.TestCase):
@@ -96,6 +140,8 @@ class FigureDataTests(unittest.TestCase):
         self.assertEqual(format_share(35 / 93), '38%')
         self.assertEqual(format_share(0.0754), '7.5%')
         self.assertEqual(format_share(1), '100%')
+        self.assertEqual(format_share(0.125), '13%')
+        self.assertEqual(format_share(0.0625), '6.3%')
 
     def test_print_gender_bar_labels_only_segments_wide_enough(self):
         import matplotlib

@@ -2,10 +2,11 @@
 
 from collections import Counter
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 import json
 import re
 
-# Keep these values in sync with assets/remoboko.js and assets/remoboko.css.
+# Keep these values in sync with assets/tokens.js and assets/remoboko.css; tests/unit/tokens.test.js checks them.
 COUNTRY_HEX = {'Benin': '#3388ff', 'Togo': '#2ecc71', 'West Africa': '#e67e22'}
 QUALITATIVE_PALETTE = [
     '#2a78d6', '#eb6834', '#1baf7a', '#eda100',
@@ -51,9 +52,9 @@ def normalize_gender(value):
 
 
 def format_share(share):
-    """Percent as the browser figures print it: one decimal below 10%, whole above."""
-    percent = share * 100
-    return f'{percent:.1f}%' if percent < 10 else f'{percent:.0f}%'
+    """Percent as the browser figures print it: one decimal below 10%, whole above, halves up."""
+    percent = Decimal(share * 100)
+    return f"{percent.quantize(Decimal('0.1' if percent < 10 else '1'), ROUND_HALF_UP)}%"
 
 
 def gender_series(records):

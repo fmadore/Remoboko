@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 import re
 import sys
+import unicodedata
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -25,6 +26,8 @@ DATA_SCHEMAS = {
     'Final report/Data/Publications_and_activities_data.json': 'outputs.schema.json',
     '.github/assets/west-africa.geo.json': 'boundaries.schema.json',
 }
+OUTPUTS = 'Final report/Data/Publications_and_activities_data.json'
+OUTPUT_SUMMARY = 'Final report/Data/Publications_and_activities_summary.json'
 KEYWORDS = {'$schema', 'title', 'description', 'type', 'enum', 'const', 'properties', 'required',
             'additionalProperties', 'items', 'minItems', 'maxItems', 'minLength', 'pattern',
             'minimum', 'maximum', 'format', 'anyOf'}
@@ -103,9 +106,25 @@ def timeline_precision_problems(row):
         yield 'date_label is required for approximate precision and only allowed there'
 
 
+def same_text(value):
+    """Text identity as the browser compares it: trimmed, canonical Unicode."""
+    return unicodedata.normalize('NFC', value.strip())
+
+
+def output_summary(data):
+    """The three fields the output charts read; titles and long abstracts stay in the full records."""
+    return {'rows': [{key: row[key] for key in ('Type', 'Language', 'Date')} for row in data['rows']]}
+
+
+def summary_text(data):
+    rows = ',\n'.join(json.dumps(row, ensure_ascii=False) for row in output_summary(data)['rows'])
+    return f'{{"rows": [\n{rows}\n]}}\n'
+
+
 def validate_semantics(relative, data, root):
     if relative.endswith('Collaborators_data.json'):
         seen = set()
+        places = {}
         for index, row in enumerate(data):
             identity = row['Collaborator'].strip().casefold()
             if identity in seen:
@@ -115,6 +134,11 @@ def validate_semantics(relative, data, root):
                 lat, lon = map(float, row['Coordinate location'].split(','))
                 if not valid_coordinates([lon, lat]):
                     raise ValueError
+                # One circle per institution: the map refuses two positions for it.
+                place = (same_text(row['Country']), same_text(row['Affiliation']))
+                known = places.setdefault(place, (lat, lon))
+                if max(abs(known[0] - lat), abs(known[1] - lon)) > 1e-6:
+                    yield f'row {index}: {place[1]!r} already has other coordinates'
             except (ValueError, TypeError):
                 yield f'row {index}: expected latitude,longitude within geographic bounds'
     elif relative.endswith('Timeline/data.json'):
@@ -129,7 +153,7 @@ def validate_semantics(relative, data, root):
         seen = set()
         for index, feature in enumerate(data['features']):
             props, geometry = feature['properties'], feature['geometry']
-            identity = (props.get('country'), props.get('iso'), props['name'])
+            identity = (props.get('country'), props.get('iso'), same_text(props['name']))
             if identity in seen:
                 yield f'feature {index}: duplicate feature identity'
             seen.add(identity)
@@ -157,6 +181,8 @@ def validate_repository(root=ROOT):
             failures = list(validate_schema(data, schema))
             if not failures:
                 failures += list(validate_semantics(relative, data, root))
+            if not failures and relative == OUTPUTS and (root / OUTPUT_SUMMARY).read_text(encoding='utf-8') != summary_text(data):
+                failures.append('chart summary is out of date; run python scripts/validate_data.py --write-summary')
             errors.extend(f'{relative}: {failure}' for failure in failures)
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             errors.append(f'{relative}: {exc}')
@@ -166,7 +192,12 @@ def validate_repository(root=ROOT):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT, help='Repository/data fixture root')
+    parser.add_argument('--write-summary', action='store_true', help='Rewrite the chart summary from the full output records first')
     args = parser.parse_args(argv)
+    if args.write_summary:
+        text = summary_text(load_json(args.root / OUTPUTS))
+        (args.root / OUTPUT_SUMMARY).write_text(text, encoding='utf-8', newline='\n')
+        print(f'Wrote {OUTPUT_SUMMARY}')
     errors = validate_repository(args.root)
     if errors:
         print('\n'.join(errors), file=sys.stderr)

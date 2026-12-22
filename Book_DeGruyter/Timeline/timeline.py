@@ -26,6 +26,7 @@ def setup_fonts():
             if name not in families:
                 families.append(name)
     plt.rcParams['font.family'] = families + ['DejaVu Sans']
+    plt.rcParams['svg.hashsalt'] = 'remoboko'  # Stable element ids: the same data gives the same SVG.
 
 
 def get_label(item):
@@ -102,7 +103,8 @@ def main(argv=None):
         try:
             for extension in ('png', 'svg'):
                 path = args.output_dir / f'{name}.{extension}'
-                fig.savefig(path, dpi=300, bbox_inches='tight')
+                metadata = {'Date': None} if extension == 'svg' else None
+                fig.savefig(path, dpi=300, bbox_inches='tight', metadata=metadata)
                 print(f'Wrote {path}')
             if args.show:
                 plt.show()
