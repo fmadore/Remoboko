@@ -15,7 +15,10 @@ test('published libraries and fonts match the installed versions', async () => {
 });
 
 test('pages load no script, stylesheet or font from another site', async () => {
-  const pages = (await readdir(root, { recursive: true })).filter((path) => path.endsWith('.html') && !/node_modules|playwright-report|test-results/.test(path));
+  // Hidden folders (.venv, tool caches) hold other people's HTML, not published pages.
+  const pages = (await readdir(root, { recursive: true }))
+    .map((path) => path.replaceAll('\\', '/'))
+    .filter((path) => path.endsWith('.html') && !/(^|\/)\.|node_modules|playwright-report|test-results/.test(path));
   assert.equal(pages.length, 10);
   for (const path of pages) {
     const html = await readFile(new URL(encodeURI(path), root), 'utf8');
