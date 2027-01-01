@@ -24,7 +24,7 @@ async function d3Module() {
 async function fontCss() {
   const css = (await read(`${FONT}index.css`)).toString();
   const faces = FONT_SUBSETS.map((subset) => {
-    const face = css.match(new RegExp(`/\\* source-sans-3-${subset}-wght-normal \\*/\\s*(@font-face {[^}]*})`))?.[1];
+    const face = css.match(new RegExp(`@font-face\\s*\\{[^}]*source-sans-3-${subset}-wght-normal\\.woff2[^}]*\\}`))?.[0];
     if (!face) throw new Error(`No ${subset} face in ${FONT}`);
     return face.replace("'Source Sans 3 Variable'", "'Source Sans 3'").replace('./files/', './').replace('woff2-variations', 'woff2');
   });
