@@ -55,10 +55,14 @@ export function fontFiles(css, base = FONT_CSS_URL) {
   return [...files.values()].filter((file) => file.family && file.weights.length);
 }
 
-/** Files whose unicode-range covers at least one character of the exported text. */
+/** Files needed for the exported text, resolving overlapping ranges by CSS last-match order. */
 export function fontFilesForText(files, text) {
-  const codes = new Set([...String(text || '')].map((char) => char.codePointAt(0)));
-  return files.filter((file) => [...codes].some((code) => file.ranges.some(([start, end]) => code >= start && code <= end)));
+  const needed = new Set();
+  for (const code of new Set([...String(text || '')].map((char) => char.codePointAt(0)))) {
+    const match = files.findLast((file) => file.ranges.some(([start, end]) => code >= start && code <= end));
+    if (match) needed.add(match);
+  }
+  return files.filter((file) => needed.has(file));
 }
 
 export function fontFaceRule(file, source) {

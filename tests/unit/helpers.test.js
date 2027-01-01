@@ -92,7 +92,7 @@ test('font embedding keeps one face per file and only the subsets the text uses'
     + `  font-weight: ${weight};\n  src: url(https://fonts.example/${subset}.woff2) format('woff2');\n  unicode-range: ${range};\n}`;
   const css = [400, 600, 700].flatMap((weight) => [
     face('cyrillic', weight, 'U+0301, U+0400-045F'),
-    face('latin-ext', weight, 'U+0100-02BA, U+1E00-1E9F'),
+    face('latin-ext', weight, 'U+20, U+A0, U+0100-02BA, U+1E00-1E9F'),
     face('latin', weight, 'U+0000-00FF, U+2000-206F'),
   ]).join('\n');
   const files = fontFiles(css);
